@@ -1511,6 +1511,93 @@
       btnToHinglish.addEventListener('click', convertAllWordsToHinglish);
     }
 
+    // ==========================================
+    // AUDIO EXTRACTION & CONVERSION (BROWSER-SIDE)
+    // Converts heavy video files (10MB-100MB) to tiny 16kHz mono WAV (300KB-900KB)
+    // Bypasses Vercel 4.5MB request limit and speeds up uploads by 10x!
+    // ==========================================
+    function audioBufferToWav(buffer, targetSampleRate = 16000) {
+      const numChannels = 1; // Mono for Whisper
+      const srcSampleRate = buffer.sampleRate;
+      const srcLength = buffer.length;
+      const srcData = buffer.getChannelData(0);
+
+      let destData;
+      if (srcSampleRate === targetSampleRate) {
+        destData = srcData;
+      } else {
+        const ratio = srcSampleRate / targetSampleRate;
+        const destLength = Math.round(srcLength / ratio);
+        destData = new Float32Array(destLength);
+        for (let i = 0; i < destLength; i++) {
+          const srcIdx = Math.floor(i * ratio);
+          destData[i] = srcData[srcIdx];
+        }
+      }
+
+      const numSamples = destData.length;
+      const bytesPerSample = 2; // 16-bit PCM
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = targetSampleRate * blockAlign;
+      const dataSize = numSamples * bytesPerSample;
+      const bufferSize = 44 + dataSize;
+      const arrayBuffer = new ArrayBuffer(bufferSize);
+      const view = new DataView(arrayBuffer);
+
+      function writeString(v, offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          v.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(view, 8, 'WAVE');
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM format
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, targetSampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true); // 16-bit
+      writeString(view, 36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < destData.length; i++) {
+        let s = Math.max(-1, Math.min(1, destData[i]));
+        s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        view.setInt16(offset, s, true);
+        offset += 2;
+      }
+
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    async function extractAudioFromVideo(videoFile, onProgress) {
+      // If already small audio file (< 4MB), no need to re-encode
+      if (videoFile.type.startsWith('audio/') && videoFile.size < 4 * 1024 * 1024) {
+        return videoFile;
+      }
+
+      try {
+        if (onProgress) onProgress("Extracting audio from video...");
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return videoFile;
+
+        const audioCtx = new AudioContextClass();
+        const arrayBuffer = await videoFile.arrayBuffer();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        const wavBlob = audioBufferToWav(audioBuffer, 16000);
+        audioCtx.close();
+        return new File([wavBlob], 'audio.wav', { type: 'audio/wav' });
+      } catch (err) {
+        console.warn("Audio extraction fallback to original file:", err);
+        return videoFile;
+      }
+    }
+
     // Auto-transcribe using Groq Cloud AI, Vercel Serverless, or Local Faster-Whisper
     document.getElementById('btnAiTranscribe').addEventListener('click', async () => {
       const fileInput = document.getElementById('videoUploadInput');
@@ -1530,15 +1617,27 @@
 
       const btn = document.getElementById('btnAiTranscribe');
       const origText = btn.innerHTML;
-      btn.innerHTML = `<span class="animate-spin">🔄</span> Transcribing with ${engineInfo.engine === 'groq' ? 'Groq Cloud AI' : 'AI'}...`;
+      btn.innerHTML = `<span class="animate-spin">⏳</span> Preparing audio...`;
       btn.disabled = true;
 
       try {
+        // Extract lightweight audio from video to bypass 4.5MB Vercel serverless limit
+        let audioToSend = file;
+        try {
+          audioToSend = await extractAudioFromVideo(file, (msg) => {
+            btn.innerHTML = `<span class="animate-spin">⏳</span> ${msg}`;
+          });
+        } catch (e) {
+          audioToSend = file;
+        }
+
+        btn.innerHTML = `<span class="animate-spin">🔄</span> Transcribing with ${engineInfo.engine === 'groq' ? 'Groq Cloud AI' : 'AI'}...`;
+
         let wordsList = [];
 
         if (engineInfo.engine === 'groq') {
           // Direct Groq Cloud Whisper API
-          if (file.size > 25 * 1024 * 1024) {
+          if (audioToSend.size > 25 * 1024 * 1024) {
             alert("File is larger than 25MB (Groq API limit). Please compress or use a shorter video clip.");
             btn.innerHTML = origText;
             btn.disabled = false;
@@ -1549,7 +1648,7 @@
           const lang = localStorage.getItem('groq_lang') || 'hinglish';
 
           const groqFormData = new FormData();
-          groqFormData.append('file', file);
+          groqFormData.append('file', audioToSend);
           groqFormData.append('model', model);
           groqFormData.append('response_format', 'verbose_json');
           groqFormData.append('timestamp_granularities[]', 'word');
@@ -1569,8 +1668,15 @@
           });
 
           if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error?.message || `Groq API returned HTTP ${res.status}`);
+            const rawText = await res.text().catch(() => '');
+            let errMsg = `Groq API returned HTTP ${res.status}`;
+            try {
+              const errJson = JSON.parse(rawText);
+              if (errJson.error) errMsg = errJson.error.message || errJson.error;
+            } catch(e) {
+              if (rawText) errMsg = rawText;
+            }
+            throw new Error(errMsg);
           }
 
           const groqData = await res.json();
@@ -1582,7 +1688,6 @@
               confidence: 0.95
             })).filter(w => w.word.length > 0);
           } else if (groqData.text) {
-            // Fallback word split if words array empty
             const raw = groqData.text.trim().split(/\s+/);
             const dur = groqData.duration || video.duration || 10;
             const wDur = dur / raw.length;
@@ -1595,9 +1700,14 @@
           }
         } else if (engineInfo.engine === 'vercel') {
           // Vercel serverless proxy
+          if (audioToSend.size > 4.5 * 1024 * 1024) {
+            document.getElementById('groqSettingsModal').classList.remove('hidden');
+            throw new Error(`Audio size (${(audioToSend.size / (1024*1024)).toFixed(1)}MB) exceeds Vercel proxy 4.5MB limit. Please enter your free Groq API Key in API Settings to transcribe unlimited video size directly!`);
+          }
+
           const lang = localStorage.getItem('groq_lang') || 'hinglish';
           const formData = new FormData();
-          formData.append('file', file);
+          formData.append('file', audioToSend);
           formData.append('model', 'whisper-large-v3-turbo');
           formData.append('response_format', 'verbose_json');
           formData.append('timestamp_granularities[]', 'word');
@@ -1612,6 +1722,24 @@
             method: 'POST',
             body: formData
           });
+
+          if (!res.ok) {
+            const rawText = await res.text().catch(() => '');
+            let errorMsg = `Server error (HTTP ${res.status})`;
+            try {
+              const errJson = JSON.parse(rawText);
+              if (errJson.error) errorMsg = errJson.error.message || errJson.error;
+            } catch (e) {
+              if (res.status === 413 || rawText.includes('Request Entity Too Large')) {
+                errorMsg = "File exceeds Vercel proxy 4.5MB limit. Please open 'API Settings' and add your free Groq API key for unlimited video size!";
+                document.getElementById('groqSettingsModal').classList.remove('hidden');
+              } else if (rawText) {
+                errorMsg = rawText;
+              }
+            }
+            throw new Error(errorMsg);
+          }
+
           const vdata = await res.json();
           if (vdata.words && vdata.words.length > 0) {
             wordsList = vdata.words.map(w => ({
@@ -1620,11 +1748,21 @@
               end: Math.round((w.end || 0) * 100) / 100,
               confidence: 0.95
             })).filter(w => w.word.length > 0);
+          } else if (vdata.text) {
+            const raw = vdata.text.trim().split(/\s+/);
+            const dur = vdata.duration || video.duration || 10;
+            const wDur = dur / raw.length;
+            wordsList = raw.map((w, i) => ({
+              word: w,
+              start: Math.round(i * wDur * 100) / 100,
+              end: Math.round((i + 1) * wDur * 100) / 100,
+              confidence: 0.9
+            }));
           }
         } else if (engineInfo.engine === 'local') {
           // Local faster-whisper Python backend
           const formData = new FormData();
-          formData.append('video', file);
+          formData.append('video', audioToSend);
 
           const res = await fetch('http://127.0.0.1:5000/transcribe', {
             method: 'POST',

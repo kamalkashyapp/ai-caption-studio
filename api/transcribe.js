@@ -5,7 +5,9 @@
 export const config = {
   api: {
     bodyParser: false, // Stream raw multipart form-data directly to Groq
+    responseLimit: false,
   },
+  maxDuration: 60,
 };
 
 export default async function handler(req, res) {
