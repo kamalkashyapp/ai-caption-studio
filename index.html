@@ -86,16 +86,15 @@
     </div>
 
     <!-- Right Header Actions -->
-    <div class="flex items-center gap-3">
-      <!-- AI Status Badge & Settings Button -->
-      <button id="btnGroqSettings" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs text-slate-300 transition cursor-pointer" title="Click to configure Free Groq Cloud AI">
-        <span id="aiStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span id="whisperStatusText">Groq Cloud AI</span>
-        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">Free</span>
-      </button>
+    <div class="flex items-center gap-2.5">
+      <!-- Clean Free AI Status Badge -->
+      <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Free AI Studio</span>
+      </div>
 
-      <button id="btnLoadDemo" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5">
-        <span>🎬</span> Load Demo Video
+      <button id="btnLoadDemo" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+        <span>🎬</span> Try Demo
       </button>
 
       <label class="px-4 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/25 cursor-pointer transition flex items-center gap-1.5">
@@ -211,24 +210,36 @@
     <!-- RIGHT SIDEBAR: CONTROLS & STUDIO TABS -->
     <aside class="w-full lg:w-[480px] bg-slate-900 flex flex-col border-l border-slate-800 h-full overflow-hidden">
       
-      <!-- TAB NAVIGATION -->
-      <nav class="flex border-b border-slate-800 bg-slate-900/90 text-xs font-semibold">
-        <button class="tab-nav-btn active flex-1 py-3 text-center border-b-2 border-purple-500 text-purple-400 bg-slate-800/40 transition flex items-center justify-center gap-1.5" data-tab="tabStyles">
-          <span>🎨</span> Styles & Presets
+      <!-- STEP-BY-STEP PROGRESS BAR / NAVIGATION -->
+      <nav class="flex border-b border-slate-800 bg-slate-900/95 text-xs font-semibold">
+        <button class="tab-nav-btn active flex-1 py-3 text-center border-b-2 border-purple-500 text-purple-400 bg-slate-800/40 transition flex items-center justify-center gap-1.5 cursor-pointer" data-tab="tabTranscript">
+          <span class="step-badge w-5 h-5 rounded-full bg-purple-600 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+          <span>Captions</span>
         </button>
-        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5" data-tab="tabTranscript">
-          <span>✍️</span> Transcript & Timing
+        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer" data-tab="tabStyles">
+          <span class="step-badge w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold flex items-center justify-center border border-slate-700">2</span>
+          <span>Styles</span>
         </button>
-        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5" data-tab="tabExport">
-          <span>🚀</span> Export & Render
+        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer" data-tab="tabExport">
+          <span class="step-badge w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold flex items-center justify-center border border-slate-700">3</span>
+          <span>Export</span>
         </button>
       </nav>
 
       <!-- TAB CONTENTS -->
       <div class="flex-1 overflow-y-auto p-5 space-y-6">
 
-        <!-- ==================== TAB 1: STYLES & PRESETS ==================== -->
-        <div id="tabStyles" class="tab-pane space-y-6">
+        <!-- ==================== STEP 2: STYLES & PRESETS ==================== -->
+        <div id="tabStyles" class="tab-pane hidden space-y-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <span class="text-xs font-black uppercase tracking-wider text-purple-400">Step 2: Choose Style & Animation</span>
+              <p class="text-[11px] text-slate-400">Pick a viral preset or customize fonts, colors and animations</p>
+            </div>
+            <button onclick="switchTab('tabTranscript')" class="text-xs text-slate-400 hover:text-white transition flex items-center gap-1 cursor-pointer">
+              <span>⬅</span> Back
+            </button>
+          </div>
           
           <!-- 1-CLICK VIRAL PRESETS -->
           <div>
@@ -446,36 +457,51 @@
 
           </div>
 
-        </div>
-
-        <!-- ==================== TAB 2: TRANSCRIPT & TIMING ==================== -->
-        <div id="tabTranscript" class="tab-pane hidden space-y-5">
-          
-          <!-- AI Action Bar -->
-          <div class="space-y-2">
-            <div class="grid grid-cols-2 gap-2.5">
-              <button id="btnAiTranscribe" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-1.5">
-                <span>⚡</span> Auto-Transcribe (Groq AI)
-              </button>
-              <button id="btnPasteScript" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-1.5">
-                <span>📋</span> Paste Script (Auto-Sync)
-              </button>
-            </div>
-            <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
-              <span id="aiEngineLabel">Engine: <b class="text-purple-300">Groq Whisper Large-v3</b></span>
-              <button id="btnOpenAiSettingsLink" class="text-purple-400 hover:text-purple-300 font-semibold hover:underline flex items-center gap-1">
-                <span>⚙️</span> API Settings
-              </button>
-            </div>
+          <!-- STEP 2 NAVIGATION BUTTONS -->
+          <div class="flex gap-2 pt-3 border-t border-slate-800">
+            <button onclick="switchTab('tabTranscript')" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 transition flex items-center justify-center gap-1 cursor-pointer">
+              <span>⬅</span> Back to Captions
+            </button>
+            <button onclick="switchTab('tabExport')" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-xs shadow-lg shadow-purple-600/25 transition flex items-center justify-center gap-1 cursor-pointer">
+              <span>Step 3: Export Video</span> <span>➔</span>
+            </button>
           </div>
 
-          <!-- Import / Export SRT -->
-          <div class="flex items-center justify-between px-3 py-2 bg-slate-800/40 border border-slate-800 rounded-xl text-xs">
-            <span class="text-slate-400">Have a subtitle file?</span>
-            <label class="text-purple-400 font-bold hover:underline cursor-pointer">
-              Upload .SRT / .VTT
-              <input type="file" id="srtFileInput" accept=".srt,.vtt" class="hidden">
-            </label>
+        </div>
+
+        <!-- ==================== STEP 1: TRANSCRIPT & TIMING ==================== -->
+        <div id="tabTranscript" class="tab-pane space-y-5">
+          
+          <!-- STEP 1 ACTION CARD -->
+          <div class="bg-gradient-to-r from-purple-950/40 via-slate-900 to-indigo-950/30 border border-purple-500/20 p-4 rounded-2xl space-y-3.5 shadow-lg">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-black uppercase tracking-wider text-purple-300">Step 1: Generate Captions</span>
+                <p class="text-[11px] text-slate-400">Transcribe speech into viral animated captions</p>
+              </div>
+              <span class="text-[11px] text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 100% Free
+              </span>
+            </div>
+
+            <!-- Language Selector -->
+            <div class="flex items-center justify-between gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+              <span class="text-xs text-slate-300 font-semibold flex items-center gap-1.5">
+                <span>🗣️</span> Caption Language:
+              </span>
+              <select id="captionLangSelect" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 font-medium focus:ring-1 focus:ring-purple-500 outline-none cursor-pointer">
+                <option value="hinglish" selected>🌟 Hinglish (Hindi in English letters)</option>
+                <option value="hi">🇮🇳 Pure Hindi (शुद्ध देवनागरी)</option>
+                <option value="en">🇬🇧 English Only</option>
+                <option value="">🌐 Auto-Detect</option>
+              </select>
+            </div>
+
+            <!-- Big Glowing Auto-Transcribe Button -->
+            <button id="btnAiTranscribe" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-purple-600/30 transition flex items-center justify-center gap-2 cursor-pointer transform active:scale-[0.99]">
+              <span class="text-base">✨</span>
+              <span>Auto-Generate AI Captions</span>
+            </button>
           </div>
 
           <!-- Words / Phrases List -->
@@ -483,25 +509,51 @@
             <div class="flex items-center justify-between mb-2">
               <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Word Timeline (<span id="wordsCountBadge">0</span> words)</h4>
               <div class="flex items-center gap-2">
-                <button id="btnConvertToHinglish" class="text-[11px] bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg px-2.5 py-1 font-bold flex items-center gap-1 transition" title="Devanagari Hindi ko Roman Hinglish me convert karein">
+                <button id="btnConvertToHinglish" class="text-[11px] bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg px-2.5 py-1 font-bold flex items-center gap-1 transition cursor-pointer" title="Devanagari Hindi ko Roman Hinglish me convert karein">
                   <span>✨</span> To Hinglish
                 </button>
-                <button id="btnAddWord" class="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                <button id="btnAddWord" class="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1 cursor-pointer">
                   + Add Word
                 </button>
               </div>
             </div>
 
             <!-- Scrollable list of words -->
-            <div id="wordsListContainer" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">
+            <div id="wordsListContainer" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
               <!-- Dynamically populated via JS -->
             </div>
           </div>
 
+          <!-- Next Step Button -->
+          <button onclick="switchTab('tabStyles')" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Next: Choose Caption Style & Animation</span>
+            <span>➔</span>
+          </button>
+
+          <!-- Alternative Options (SRT / Paste Script) -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+            <button id="btnPasteScript" class="hover:text-purple-400 transition flex items-center gap-1 cursor-pointer">
+              <span>📋</span> Paste Script
+            </button>
+            <label class="hover:text-purple-400 cursor-pointer flex items-center gap-1">
+              <span>📄</span> Upload .SRT / .VTT
+              <input type="file" id="srtFileInput" accept=".srt,.vtt" class="hidden">
+            </label>
+          </div>
+
         </div>
 
-        <!-- ==================== TAB 3: EXPORT & RENDER ==================== -->
+        <!-- ==================== STEP 3: EXPORT & RENDER ==================== -->
         <div id="tabExport" class="tab-pane hidden space-y-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <span class="text-xs font-black uppercase tracking-wider text-purple-400">Step 3: Export & Download</span>
+              <p class="text-[11px] text-slate-400">Render high-definition 9:16 video with animated captions</p>
+            </div>
+            <button onclick="switchTab('tabStyles')" class="text-xs text-slate-400 hover:text-white transition flex items-center gap-1 cursor-pointer">
+              <span>⬅</span> Back
+            </button>
+          </div>
           
           <div class="p-4 rounded-2xl bg-gradient-to-br from-purple-900/30 to-indigo-950/40 border border-purple-500/30">
             <h4 class="text-sm font-bold text-white mb-1">🎬 Export Video with Hardcoded Captions</h4>
@@ -749,11 +801,10 @@
         }
       } catch (e) {}
 
-      // Neither configured
-      if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-      if (text) text.innerHTML = "Set Free Groq Key";
-      if (engineLabel) engineLabel.innerHTML = 'Engine: <b class="text-amber-400">Click API Settings (Free)</b>';
-      return { engine: null };
+      // Default to cloud serverless proxy (100% free out-of-the-box)
+      if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+      if (text) text.innerHTML = "Free AI Ready";
+      return { engine: 'vercel' };
     }
 
     function setupGroqSettingsModal() {
@@ -930,6 +981,7 @@
       video.src = url;
       video.load();
       emptyState.classList.add('hidden');
+      switchTab('tabTranscript');
       video.onloadedmetadata = () => {
         state.videoDuration = video.duration;
         durationDisplay.innerText = formatTime(video.duration);
@@ -1607,12 +1659,9 @@
         return;
       }
 
-      const engineInfo = await checkAiEngine();
+      let engineInfo = await checkAiEngine();
       if (!engineInfo || !engineInfo.engine) {
-        // Pop open the Groq Settings modal to guide user
-        document.getElementById('groqSettingsModal').classList.remove('hidden');
-        alert("⚡ Instant AI Transcription Setup:\n\nPlease enter your free Groq API Key to enable superfast 0.5s transcription!\n\n(Click 'Get Free Key' in the popup to get one in 10 seconds - 100% free forever, no card needed).");
-        return;
+        engineInfo = { engine: 'vercel' };
       }
 
       const btn = document.getElementById('btnAiTranscribe');
@@ -1645,7 +1694,7 @@
           }
 
           const model = localStorage.getItem('groq_model') || 'whisper-large-v3-turbo';
-          const lang = localStorage.getItem('groq_lang') || 'hinglish';
+          const lang = document.getElementById('captionLangSelect')?.value || localStorage.getItem('groq_lang') || 'hinglish';
 
           const groqFormData = new FormData();
           groqFormData.append('file', audioToSend);
@@ -1701,11 +1750,10 @@
         } else if (engineInfo.engine === 'vercel') {
           // Vercel serverless proxy
           if (audioToSend.size > 4.5 * 1024 * 1024) {
-            document.getElementById('groqSettingsModal').classList.remove('hidden');
-            throw new Error(`Audio size (${(audioToSend.size / (1024*1024)).toFixed(1)}MB) exceeds Vercel proxy 4.5MB limit. Please enter your free Groq API Key in API Settings to transcribe unlimited video size directly!`);
+            throw new Error(`Audio is too long (${(audioToSend.size / (1024*1024)).toFixed(1)}MB). Please use a video shorter than 2-3 minutes for free cloud transcription.`);
           }
 
-          const lang = localStorage.getItem('groq_lang') || 'hinglish';
+          const lang = document.getElementById('captionLangSelect')?.value || localStorage.getItem('groq_lang') || 'hinglish';
           const formData = new FormData();
           formData.append('file', audioToSend);
           formData.append('model', 'whisper-large-v3-turbo');
@@ -1731,8 +1779,7 @@
               if (errJson.error) errorMsg = errJson.error.message || errJson.error;
             } catch (e) {
               if (res.status === 413 || rawText.includes('Request Entity Too Large')) {
-                errorMsg = "File exceeds Vercel proxy 4.5MB limit. Please open 'API Settings' and add your free Groq API key for unlimited video size!";
-                document.getElementById('groqSettingsModal').classList.remove('hidden');
+                errorMsg = "Video audio is too long for cloud processing. Please use a video under 2 minutes.";
               } else if (rawText) {
                 errorMsg = rawText;
               }
@@ -1775,7 +1822,7 @@
         }
 
         if (wordsList.length > 0) {
-          const lang = localStorage.getItem('groq_lang') || 'hinglish';
+          const lang = document.getElementById('captionLangSelect')?.value || localStorage.getItem('groq_lang') || 'hinglish';
           if (lang === 'hinglish') {
             wordsList = wordsList.map(w => ({
               ...w,
@@ -1785,7 +1832,7 @@
           state.words = wordsList;
           refreshWordsList();
           renderActiveCaptions(video.currentTime);
-          alert(`🎉 Success! Transcribed ${wordsList.length} words in Hinglish!`);
+          alert(`🎉 Captions generated successfully (${wordsList.length} words)!\n\nClick 'Step 2: Choose Style' to pick your favorite caption style!`);
         } else {
           alert("Transcription returned no speech or words. Please check your audio quality.");
         }
@@ -2347,19 +2394,40 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     // ==========================================
     // UTILITIES
     // ==========================================
+    function switchTab(tabId) {
+      const tabBtns = document.querySelectorAll('.tab-nav-btn');
+      tabBtns.forEach(b => {
+        const badge = b.querySelector('.step-badge');
+        if (b.dataset.tab === tabId) {
+          b.classList.add('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
+          b.classList.remove('border-transparent', 'text-slate-400');
+          if (badge) {
+            badge.classList.remove('bg-slate-800', 'text-slate-400', 'border-slate-700');
+            badge.classList.add('bg-purple-600', 'text-white');
+          }
+        } else {
+          b.classList.remove('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
+          b.classList.add('border-transparent', 'text-slate-400');
+          if (badge) {
+            badge.classList.add('bg-slate-800', 'text-slate-400', 'border-slate-700');
+            badge.classList.remove('bg-purple-600', 'text-white');
+          }
+        }
+      });
+
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+      const activePane = document.getElementById(tabId);
+      if (activePane) {
+        activePane.classList.remove('hidden');
+      }
+    }
+    window.switchTab = switchTab;
+
     function setupTabs() {
       const tabBtns = document.querySelectorAll('.tab-nav-btn');
       tabBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-          tabBtns.forEach(b => {
-            b.classList.remove('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
-            b.classList.add('border-transparent', 'text-slate-400');
-          });
-          btn.classList.add('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
-          btn.classList.remove('border-transparent', 'text-slate-400');
-
-          document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-          document.getElementById(btn.dataset.tab).classList.remove('hidden');
+          switchTab(btn.dataset.tab);
         });
       });
     }
