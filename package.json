@@ -1,0 +1,12 @@
+{
+  "name": "ai-caption-studio",
+  "version": "1.0.0",
+  "description": "Viral Word-by-Word Animated Video Captions with Free Groq Cloud Whisper AI",
+  "main": "index.html",
+  "scripts": {
+    "start": "python transcribe_api.py"
+  },
+  "keywords": ["captions", "subtitles", "reels", "shorts", "whisper", "groq", "ai"],
+  "author": "",
+  "license": "MIT"
+}

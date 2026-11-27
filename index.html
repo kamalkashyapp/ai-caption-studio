@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Viral Caption Studio - Trending Claude Style</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Viral Caption Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:ital,wght@0,800;0,900;1,900&family=Outfit:wght@700;800;900&family=Poppins:wght@800;900&family=Bangers&display=swap" rel="stylesheet">
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Animated Subtitle Effects */
+    @keyframes hormoziBounce {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1.08); }
+    }
+    .animate-hormozi {
+      display: inline-block;
+      animation: hormoziBounce 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { text-shadow: 0 0 15px currentColor, 0 0 30px currentColor; }
+      50% { text-shadow: 0 0 25px currentColor, 0 0 45px currentColor; }
+    }
+    .animate-glow {
+      animation: glowPulse 0.8s ease-in-out infinite alternate;
+    }
+
+    /* Subtitle Container Overlay */
+    .caption-overlay {
+      pointer-events: none;
+      user-select: none;
+      text-shadow: 0 4px 12px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-purple-600 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20 font-black text-xl">
+        ⚡
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-purple-300 bg-clip-text text-transparent">
+            AI Caption Studio
+          </h1>
+          <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
+            Hormozi / Claude Style
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400">Viral Word-by-Word Animated Video Captions</p>
+      </div>
+    </div>
+
+    <!-- Right Header Actions -->
+    <div class="flex items-center gap-3">
+      <!-- AI Status Badge & Settings Button -->
+      <button id="btnGroqSettings" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs text-slate-300 transition cursor-pointer" title="Click to configure Free Groq Cloud AI">
+        <span id="aiStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="whisperStatusText">Groq Cloud AI</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">Free</span>
+      </button>
+
+      <button id="btnLoadDemo" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition flex items-center gap-1.5">
+        <span>🎬</span> Load Demo Video
+      </button>
+
+      <label class="px-4 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-600/25 cursor-pointer transition flex items-center gap-1.5">
+        <span>📁</span> Upload Video
+        <input type="file" id="videoUploadInput" accept="video/*" class="hidden">
+      </label>
+    </div>
+  </header>
+
+  <!-- MAIN STUDIO WORKSPACE -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT STAGE: VIDEO CANVAS & PLAYBACK -->
+    <section class="flex-1 bg-slate-950 flex flex-col items-center justify-center p-4 lg:p-6 overflow-y-auto border-r border-slate-800/80">
+      
+      <!-- Aspect Ratio Toggles -->
+      <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-1 rounded-xl mb-4 text-xs font-medium">
+        <button class="aspect-btn active px-3 py-1 rounded-lg bg-purple-600 text-white font-semibold transition" data-ratio="9:16">
+          📱 9:16 Reel / Shorts
+        </button>
+        <button class="aspect-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white transition" data-ratio="1:1">
+          🔲 1:1 Square
+        </button>
+        <button class="aspect-btn px-3 py-1 rounded-lg text-slate-400 hover:text-white transition" data-ratio="16:9">
+          🖥️ 16:9 Landscape
+        </button>
+      </div>
+
+      <!-- VIDEO VIEWPORT CONTAINER -->
+      <div id="videoContainer" class="relative bg-black rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-slate-800/80 transition-all duration-300 flex items-center justify-center" style="width: 360px; height: 640px;">
+        
+        <!-- Video Element -->
+        <video id="mainVideo" class="w-full h-full object-cover" playsinline preload="auto">
+          <!-- Fallback or loaded source -->
+        </video>
+
+        <!-- No Video Placeholder State -->
+        <div id="emptyVideoState" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-900/90 backdrop-blur-sm z-10">
+          <div class="w-16 h-16 rounded-2xl bg-purple-600/20 text-purple-400 flex items-center justify-center text-3xl mb-4 border border-purple-500/30">
+            📹
+          </div>
+          <h3 class="font-bold text-lg text-white mb-1">Drag & Drop Your Video Here</h3>
+          <p class="text-xs text-slate-400 max-w-xs mb-5">Supports MP4, WebM, MOV. Ideal for 9:16 vertical Reels & TikToks!</p>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('videoUploadInput').click()" class="px-4 py-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-500 text-white shadow-lg transition">
+              Upload Video
+            </button>
+            <button onclick="loadSampleDemo()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Try Demo
+            </button>
+          </div>
+        </div>
+
+        <!-- DYNAMIC ANIMATED CAPTION OVERLAY -->
+        <div id="captionOverlay" class="caption-overlay absolute inset-x-0 flex items-center justify-center px-6 transition-all duration-75 z-20" style="bottom: 22%;">
+          <div id="captionContent" class="text-center font-extrabold tracking-tight leading-snug">
+            <!-- Words dynamically injected via JS -->
+          </div>
+        </div>
+
+        <!-- Processing / Rendering Spinner Overlay -->
+        <div id="renderOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center z-50 hidden p-6 text-center">
+          <div class="w-14 h-14 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin mb-4"></div>
+          <h4 id="renderTitle" class="font-bold text-base text-white mb-1">Rendering Video with Subtitles...</h4>
+          <p id="renderSubtitle" class="text-xs text-slate-400">Burning viral animated captions into your video</p>
+          <div class="w-56 bg-slate-800 rounded-full h-2.5 mt-4 overflow-hidden">
+            <div id="renderProgressBar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-full w-0 transition-all duration-100"></div>
+          </div>
+          <button id="btnCancelRender" class="mt-5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Cancel Export
+          </button>
+        </div>
+
+      </div>
+
+      <!-- VIDEO TIMELINE & SCRUBBER CONTROLS -->
+      <div class="w-full max-w-xl bg-slate-900 border border-slate-800/80 rounded-2xl p-3.5 mt-4 flex flex-col gap-2.5 shadow-xl">
+        <!-- Scrubber Slider -->
+        <div class="flex items-center gap-3">
+          <span id="currentTimeDisplay" class="text-[11px] font-mono text-purple-400 min-w-[36px]">0:00</span>
+          <input type="range" id="videoScrubber" min="0" max="100" value="0" step="0.01" class="flex-1 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-500">
+          <span id="durationDisplay" class="text-[11px] font-mono text-slate-400 min-w-[36px]">0:00</span>
+        </div>
+
+        <!-- Playback Buttons Bar -->
+        <div class="flex items-center justify-between pt-1 border-t border-slate-800/60">
+          <div class="flex items-center gap-2">
+            <button id="btnPlayPause" class="w-9 h-9 rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center text-sm shadow-md transition font-bold">
+              ▶
+            </button>
+            <button id="btnStop" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition">
+              ⏹
+            </button>
+            <button id="btnMute" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition">
+              🔊
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400">Speed:</span>
+            <select id="speedSelect" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2 py-1 focus:ring-1 focus:ring-purple-500 outline-none">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT SIDEBAR: CONTROLS & STUDIO TABS -->
+    <aside class="w-full lg:w-[480px] bg-slate-900 flex flex-col border-l border-slate-800 h-full overflow-hidden">
+      
+      <!-- TAB NAVIGATION -->
+      <nav class="flex border-b border-slate-800 bg-slate-900/90 text-xs font-semibold">
+        <button class="tab-nav-btn active flex-1 py-3 text-center border-b-2 border-purple-500 text-purple-400 bg-slate-800/40 transition flex items-center justify-center gap-1.5" data-tab="tabStyles">
+          <span>🎨</span> Styles & Presets
+        </button>
+        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5" data-tab="tabTranscript">
+          <span>✍️</span> Transcript & Timing
+        </button>
+        <button class="tab-nav-btn flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center justify-center gap-1.5" data-tab="tabExport">
+          <span>🚀</span> Export & Render
+        </button>
+      </nav>
+
+      <!-- TAB CONTENTS -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- ==================== TAB 1: STYLES & PRESETS ==================== -->
+        <div id="tabStyles" class="tab-pane space-y-6">
+          
+          <!-- 1-CLICK VIRAL PRESETS -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-400">🔥 1-Click Viral Presets</label>
+              <span class="text-[11px] text-purple-400 font-medium">Trending on TikTok / Reels</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2.5">
+              
+              <!-- Hormozi Viral -->
+              <button class="preset-card group p-3 rounded-xl border border-purple-500/40 bg-purple-950/20 hover:border-purple-500 text-left transition flex flex-col justify-between" data-preset="hormozi">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-yellow-300 tracking-wide uppercase">HORMOZI VIRAL</span>
+                  <span class="text-xs">🔥</span>
+                </div>
+                <div class="text-[14px] font-black text-white font-['Montserrat'] uppercase">
+                  MAKE IT <span class="text-yellow-400 underline decoration-yellow-400 decoration-2">EXPLODE</span>
+                </div>
+              </button>
+
+              <!-- Beast Neon -->
+              <button class="preset-card group p-3 rounded-xl border border-slate-700 hover:border-emerald-500 bg-slate-800/40 text-left transition flex flex-col justify-between" data-preset="beast">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-emerald-400 tracking-wide uppercase">BEAST NEON</span>
+                  <span class="text-xs">⚡</span>
+                </div>
+                <div class="text-[14px] font-black text-emerald-300 font-['Bangers'] tracking-wider">
+                  INSANE <span class="text-cyan-400">CHALLENGE</span>
+                </div>
+              </button>
+
+              <!-- Red Punch Pill -->
+              <button class="preset-card group p-3 rounded-xl border border-slate-700 hover:border-red-500 bg-slate-800/40 text-left transition flex flex-col justify-between" data-preset="redpill">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-red-400 tracking-wide uppercase">RED PILL BADGE</span>
+                  <span class="text-xs">🥊</span>
+                </div>
+                <div class="text-[13px] font-black text-white font-['Outfit']">
+                  STOP <span class="bg-red-600 px-1.5 py-0.5 rounded text-white">LOSING</span> TIME
+                </div>
+              </button>
+
+              <!-- Luxury Gold -->
+              <button class="preset-card group p-3 rounded-xl border border-slate-700 hover:border-amber-400 bg-slate-800/40 text-left transition flex flex-col justify-between" data-preset="luxury">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-amber-300 tracking-wide uppercase">LUXURY GOLD</span>
+                  <span class="text-xs">✨</span>
+                </div>
+                <div class="text-[13px] font-extrabold text-amber-200 font-['Poppins']">
+                  PURE <span class="text-amber-400">WEALTH</span>
+                </div>
+              </button>
+
+              <!-- Karaoke Wave -->
+              <button class="preset-card group p-3 rounded-xl border border-slate-700 hover:border-blue-400 bg-slate-800/40 text-left transition flex flex-col justify-between" data-preset="karaoke">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-blue-400 tracking-wide uppercase">KARAOKE WAVE</span>
+                  <span class="text-xs">🎤</span>
+                </div>
+                <div class="text-[13px] font-bold text-slate-400 font-['Montserrat']">
+                  Singing <span class="text-cyan-300 font-black">Smoothly</span>
+                </div>
+              </button>
+
+              <!-- Minimal Clean -->
+              <button class="preset-card group p-3 rounded-xl border border-slate-700 hover:border-slate-400 bg-slate-800/40 text-left transition flex flex-col justify-between" data-preset="minimal">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="font-black text-xs text-slate-300 tracking-wide uppercase">MINIMAL CLEAN</span>
+                  <span class="text-xs">🖤</span>
+                </div>
+                <div class="text-[12px] font-bold text-slate-200 font-sans">
+                  Aesthetic <span class="text-white bg-slate-800/90 px-1 rounded">Modern</span>
+                </div>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- TYPOGRAPHY & LAYOUT CUSTOMIZER -->
+          <div class="space-y-4 pt-4 border-t border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Typography & Positioning</h4>
+
+            <!-- Font Family -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Font Family</label>
+                <select id="fontSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:ring-1 focus:ring-purple-500 outline-none">
+                  <option value="Montserrat">Montserrat Black (Hormozi)</option>
+                  <option value="Bebas Neue">Bebas Neue (Tall & Bold)</option>
+                  <option value="Outfit">Outfit (Modern Punchy)</option>
+                  <option value="Poppins">Poppins (Super Clean)</option>
+                  <option value="Bangers">Bangers (Comic / Beast)</option>
+                  <option value="Impact">Impact (Classic)</option>
+                </select>
+              </div>
+
+              <!-- Text Case -->
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Text Case</label>
+                <select id="caseSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:ring-1 focus:ring-purple-500 outline-none">
+                  <option value="uppercase" selected>UPPERCASE (Hormozi)</option>
+                  <option value="capitalize">Capitalize Words</option>
+                  <option value="normal">Original Case</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Font Size & Position Sliders -->
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Font Size</span>
+                  <span id="fontSizeVal" class="text-purple-400 font-mono font-bold">42px</span>
+                </div>
+                <input type="range" id="fontSizeSlider" min="20" max="72" value="42" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-500">
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-400">Vertical Position (Y-Axis)</span>
+                  <span id="posYVal" class="text-purple-400 font-mono font-bold">22% from bottom</span>
+                </div>
+                <input type="range" id="posYSlider" min="10" max="80" value="22" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-500">
+              </div>
+            </div>
+
+            <!-- Words Per Chunk -->
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Words Displayed on Screen</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button class="chunk-btn py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-300 hover:border-purple-500 transition" data-chunk="1">
+                  1 Word (High Energy)
+                </button>
+                <button class="chunk-btn active py-1.5 rounded-lg border border-purple-500 bg-purple-600 text-xs font-semibold text-white transition" data-chunk="3">
+                  2-3 Words (Standard)
+                </button>
+                <button class="chunk-btn py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-300 hover:border-purple-500 transition" data-chunk="5">
+                  4-5 Words (Subtitle)
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- COLORS & EFFECTS -->
+          <div class="space-y-4 pt-4 border-t border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Colors, Outlines & Animations</h4>
+
+            <!-- Active & Inactive Color Pickers -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Active Word Color</label>
+                <div class="flex items-center gap-2 bg-slate-800 p-2 rounded-xl border border-slate-700">
+                  <input type="color" id="activeColorPicker" value="#FFE600" class="w-7 h-7 rounded border-0 cursor-pointer bg-transparent">
+                  <span id="activeColorHex" class="text-xs font-mono font-bold text-white">#FFE600</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Inactive Words Color</label>
+                <div class="flex items-center gap-2 bg-slate-800 p-2 rounded-xl border border-slate-700">
+                  <input type="color" id="inactiveColorPicker" value="#FFFFFF" class="w-7 h-7 rounded border-0 cursor-pointer bg-transparent">
+                  <span id="inactiveColorHex" class="text-xs font-mono font-bold text-white">#FFFFFF</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stroke / Outline & Highlight Box -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Text Outline (Stroke)</label>
+                <select id="strokeSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:ring-1 focus:ring-purple-500 outline-none">
+                  <option value="none">None (Flat)</option>
+                  <option value="thin">Thin (2px)</option>
+                  <option value="thick" selected>Thick (4px Black)</option>
+                  <option value="heavy">Heavy (6px Black)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Active Word Box / Badge</label>
+                <select id="boxSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:ring-1 focus:ring-purple-500 outline-none">
+                  <option value="none" selected>No Background Box</option>
+                  <option value="red">Red Pill Badge</option>
+                  <option value="dark">Dark Blur Pill</option>
+                  <option value="yellow">Yellow Box</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Smart Auto-Emojis Toggle -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/80">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">🚀</span>
+                <div>
+                  <h5 class="text-xs font-bold text-white">Smart Auto-Emojis</h5>
+                  <p class="text-[11px] text-slate-400">Auto-adds 🔥 💰 🚀 🧠 to trigger words</p>
+                </div>
+              </div>
+              <input type="checkbox" id="autoEmojiToggle" checked class="w-4 h-4 rounded text-purple-600 accent-purple-500 cursor-pointer">
+            </div>
+
+            <!-- Animation Bounce Toggle -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/80">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">💥</span>
+                <div>
+                  <h5 class="text-xs font-bold text-white">Word Pop-Up Bounce</h5>
+                  <p class="text-[11px] text-slate-400">Active word pops up with smooth scale</p>
+                </div>
+              </div>
+              <input type="checkbox" id="popBounceToggle" checked class="w-4 h-4 rounded text-purple-600 accent-purple-500 cursor-pointer">
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ==================== TAB 2: TRANSCRIPT & TIMING ==================== -->
+        <div id="tabTranscript" class="tab-pane hidden space-y-5">
+          
+          <!-- AI Action Bar -->
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btnAiTranscribe" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-1.5">
+                <span>⚡</span> Auto-Transcribe (Groq AI)
+              </button>
+              <button id="btnPasteScript" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <span>📋</span> Paste Script (Auto-Sync)
+              </button>
+            </div>
+            <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+              <span id="aiEngineLabel">Engine: <b class="text-purple-300">Groq Whisper Large-v3</b></span>
+              <button id="btnOpenAiSettingsLink" class="text-purple-400 hover:text-purple-300 font-semibold hover:underline flex items-center gap-1">
+                <span>⚙️</span> API Settings
+              </button>
+            </div>
+          </div>
+
+          <!-- Import / Export SRT -->
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-800/40 border border-slate-800 rounded-xl text-xs">
+            <span class="text-slate-400">Have a subtitle file?</span>
+            <label class="text-purple-400 font-bold hover:underline cursor-pointer">
+              Upload .SRT / .VTT
+              <input type="file" id="srtFileInput" accept=".srt,.vtt" class="hidden">
+            </label>
+          </div>
+
+          <!-- Words / Phrases List -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Word-by-Word Timeline (<span id="wordsCountBadge">0</span> words)</h4>
+              <button id="btnAddWord" class="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                + Add Word
+              </button>
+            </div>
+
+            <!-- Scrollable list of words -->
+            <div id="wordsListContainer" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">
+              <!-- Dynamically populated via JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ==================== TAB 3: EXPORT & RENDER ==================== -->
+        <div id="tabExport" class="tab-pane hidden space-y-6">
+          
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-purple-900/30 to-indigo-950/40 border border-purple-500/30">
+            <h4 class="text-sm font-bold text-white mb-1">🎬 Export Video with Hardcoded Captions</h4>
+            <p class="text-xs text-slate-300 mb-4">
+              Renders your video with animated viral captions burned directly into the video file. 100% processed on your machine!
+            </p>
+
+            <button id="btnStartRender" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-purple-600/30 transition flex items-center justify-center gap-2">
+              <span>⚡</span> Start Export & Download Video
+            </button>
+          </div>
+
+          <!-- Subtitle File Downloads -->
+          <div class="space-y-3 pt-4 border-t border-slate-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Export Subtitle Files for Premiere / CapCut</h4>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btnDownloadSrt" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-xs text-white">Standard SRT</span>
+                  <span class="text-xs text-purple-400">📄</span>
+                </div>
+                <p class="text-[11px] text-slate-400">For YouTube, Instagram & Premiere Pro</p>
+              </button>
+
+              <button id="btnDownloadAss" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-xs text-white">Styled ASS</span>
+                  <span class="text-xs text-purple-400">🎨</span>
+                </div>
+                <p class="text-[11px] text-slate-400">Preserves fonts & colors for DaVinci/CapCut</p>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- PASTE SCRIPT MODAL -->
+  <div id="pasteScriptModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base text-white">Paste Voiceover Script</h3>
+        <button id="btnCloseScriptModal" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">
+        Paste your script text below. The studio will automatically split it into punchy Reel-style words and sync them evenly to your video duration!
+      </p>
+      <textarea id="scriptTextarea" rows="6" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white font-sans focus:ring-1 focus:ring-purple-500 outline-none resize-none mb-4" placeholder="e.g. Welcome to the future of video creation! If you want your reels to blow up, you need dynamic captions like this."></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelScript" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Cancel</button>
+        <button id="btnApplyScript" class="px-4 py-2 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-500 text-white shadow-md transition">Auto-Sync Captions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GROQ CLOUD AI SETTINGS MODAL -->
+  <div id="groqSettingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">⚡</span>
+          <h3 class="font-bold text-base text-white">Groq Cloud AI Settings</h3>
+        </div>
+        <button id="btnCloseGroqModal" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+        Groq provides <b>100% Free Whisper-large-v3 AI</b> at 200x speed (transcribes a 60s Reel in ~0.5s with millisecond word timestamps).
+      </p>
+
+      <div class="space-y-3 mb-5">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-300">Groq API Key</label>
+            <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-purple-400 hover:text-purple-300 underline flex items-center gap-0.5">
+              Get Free Key (10 sec) ↗
+            </a>
+          </div>
+          <input type="password" id="groqApiKeyInput" placeholder="gsk_..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:ring-1 focus:ring-purple-500 outline-none">
+          <p class="text-[10px] text-slate-500 mt-1">Key is saved securely in your browser's localStorage.</p>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">Model</label>
+          <select id="groqModelSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:ring-1 focus:ring-purple-500 outline-none">
+            <option value="whisper-large-v3-turbo" selected>⚡ whisper-large-v3-turbo (Ultra Fast ~0.5s - Recommended)</option>
+            <option value="whisper-large-v3">🎯 whisper-large-v3 (Maximum Accuracy)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">Language</label>
+          <select id="groqLangSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:ring-1 focus:ring-purple-500 outline-none">
+            <option value="" selected>🌐 Auto-Detect (Hindi, English, Hinglish, etc.)</option>
+            <option value="hi">🇮🇳 Hindi</option>
+            <option value="en">🇬🇧 English</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <button id="btnTestGroqKey" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+          Test Connection
+        </button>
+        <div class="flex gap-2">
+          <button id="btnCancelGroq" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Cancel</button>
+          <button id="btnSaveGroq" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md transition">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    // ==========================================
+    // STATE & CONFIGURATION
+    // ==========================================
+    const state = {
+      videoSrc: '',
+      videoDuration: 8.5,
+      words: [], // { word, start, end }
+      chunkSize: 3, // Words visible together
+      style: {
+        fontFamily: 'Montserrat',
+        fontSize: 42,
+        posY: 22, // % from bottom
+        textCase: 'uppercase',
+        activeColor: '#FFE600',
+        inactiveColor: '#FFFFFF',
+        stroke: 'thick', // none, thin, thick, heavy
+        box: 'none', // none, red, dark, yellow
+        autoEmoji: true,
+        popBounce: true,
+      },
+      currentChunkIndex: -1,
+      currentActiveWordIndex: -1
+    };
+
+    // Keyword to Emoji dictionary for Viral Auto-Emojis
+    const EMOJI_MAP = {
+      'money': '💰', 'cash': '💵', 'rich': '🤑', 'wealth': '💎', 'dollar': '💵', 'profit': '📈',
+      'fire': '🔥', 'lit': '🔥', 'hot': '🔥', 'explode': '💥', 'blow': '💣', 'viral': '🚀',
+      'rocket': '🚀', 'growth': '📈', 'win': '🏆', 'winner': '👑', 'king': '👑', 'success': '🎯',
+      'brain': '🧠', 'mind': '🤯', 'think': '💡', 'idea': '💡', 'secret': '🤫', 'stop': '🛑',
+      'time': '⏳', 'fast': '⚡', 'power': '⚡', 'crazy': '🤪', 'love': '❤️', 'heart': '❤️',
+      'future': '🔮', 'look': '👀', 'listen': '👂', 'target': '🎯', 'danger': '⚠️', 'super': '🦸'
+    };
+
+    // Sample Demo Video & Transcript
+    const SAMPLE_WORDS = [
+      { word: "WELCOME", start: 0.1, end: 0.5 },
+      { word: "TO", start: 0.55, end: 0.75 },
+      { word: "THE", start: 0.8, end: 1.0 },
+      { word: "FUTURE", start: 1.05, end: 1.55 },
+      { word: "OF", start: 1.6, end: 1.8 },
+      { word: "VIDEO", start: 1.85, end: 2.25 },
+      { word: "CREATION!", start: 2.3, end: 2.85 },
+      { word: "IF", start: 3.0, end: 3.2 },
+      { word: "YOU", start: 3.25, end: 3.45 },
+      { word: "WANT", start: 3.5, end: 3.75 },
+      { word: "YOUR", start: 3.8, end: 4.0 },
+      { word: "REELS", start: 4.05, end: 4.5 },
+      { word: "TO", start: 4.55, end: 4.75 },
+      { word: "GO", start: 4.8, end: 5.0 },
+      { word: "VIRAL", start: 5.05, end: 5.65 },
+      { word: "YOU", start: 5.8, end: 6.0 },
+      { word: "NEED", start: 6.05, end: 6.3 },
+      { word: "DYNAMIC", start: 6.35, end: 6.85 },
+      { word: "CAPTIONS", start: 6.9, end: 7.4 },
+      { word: "LIKE", start: 7.45, end: 7.7 },
+      { word: "THIS!", start: 7.75, end: 8.3 }
+    ];
+
+    // DOM Elements
+    const video = document.getElementById('mainVideo');
+    const emptyState = document.getElementById('emptyVideoState');
+    const scrubber = document.getElementById('videoScrubber');
+    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+    const durationDisplay = document.getElementById('durationDisplay');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const captionOverlay = document.getElementById('captionOverlay');
+    const captionContent = document.getElementById('captionContent');
+    const wordsListContainer = document.getElementById('wordsListContainer');
+    const wordsCountBadge = document.getElementById('wordsCountBadge');
+
+    // ==========================================
+    // INITIALIZATION & EVENT LISTENERS
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      checkAiEngine();
+      setupTabs();
+      setupPresets();
+      setupStyleControls();
+      setupVideoControls();
+      setupScriptModal();
+      setupGroqSettingsModal();
+      setupAspectRatios();
+      loadSampleDemo(); // Start with lively demo
+    });
+
+    // Check AI Engine availability (Groq Cloud API key, Vercel Serverless, or Local Whisper)
+    async function checkAiEngine() {
+      const dot = document.getElementById('aiStatusDot');
+      const text = document.getElementById('whisperStatusText');
+      const engineLabel = document.getElementById('aiEngineLabel');
+      const groqKey = localStorage.getItem('groq_api_key');
+
+      if (groqKey && groqKey.startsWith('gsk_')) {
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        if (text) text.innerHTML = "Groq Cloud AI (Ready)";
+        if (engineLabel) engineLabel.innerHTML = 'Engine: <b class="text-emerald-400">Groq Whisper Large-v3 (~0.5s)</b>';
+        return { engine: 'groq', key: groqKey };
+      }
+
+      // Check Vercel serverless /api/transcribe
+      try {
+        const vres = await fetch('/api/transcribe', { signal: AbortSignal.timeout(1200) });
+        if (vres.ok) {
+          const vdata = await vres.json();
+          if (vdata.configured) {
+            if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+            if (text) text.innerHTML = "Vercel Cloud AI (Ready)";
+            if (engineLabel) engineLabel.innerHTML = 'Engine: <b class="text-emerald-400">Vercel Cloud Whisper</b>';
+            return { engine: 'vercel' };
+          }
+        }
+      } catch (e) {}
+
+      // Check local faster-whisper server
+      try {
+        const res = await fetch('http://127.0.0.1:5000/health', { signal: AbortSignal.timeout(1000) });
+        if (res.ok) {
+          if (dot) dot.className = "w-2 h-2 rounded-full bg-cyan-400";
+          if (text) text.innerHTML = "Local Whisper (Ready)";
+          if (engineLabel) engineLabel.innerHTML = 'Engine: <b class="text-cyan-400">Local Faster-Whisper</b>';
+          return { engine: 'local' };
+        }
+      } catch (e) {}
+
+      // Neither configured
+      if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      if (text) text.innerHTML = "Set Free Groq Key";
+      if (engineLabel) engineLabel.innerHTML = 'Engine: <b class="text-amber-400">Click API Settings (Free)</b>';
+      return { engine: null };
+    }
+
+    function setupGroqSettingsModal() {
+      const modal = document.getElementById('groqSettingsModal');
+      const btnOpen = document.getElementById('btnGroqSettings');
+      const btnOpenLink = document.getElementById('btnOpenAiSettingsLink');
+      const btnClose = document.getElementById('btnCloseGroqModal');
+      const btnCancel = document.getElementById('btnCancelGroq');
+      const btnSave = document.getElementById('btnSaveGroq');
+      const btnTest = document.getElementById('btnTestGroqKey');
+      const keyInput = document.getElementById('groqApiKeyInput');
+      const modelSelect = document.getElementById('groqModelSelect');
+      const langSelect = document.getElementById('groqLangSelect');
+
+      // Load saved values
+      if (localStorage.getItem('groq_api_key')) keyInput.value = localStorage.getItem('groq_api_key');
+      if (localStorage.getItem('groq_model')) modelSelect.value = localStorage.getItem('groq_model');
+      if (localStorage.getItem('groq_lang') !== null) langSelect.value = localStorage.getItem('groq_lang');
+
+      const openModal = () => {
+        if (localStorage.getItem('groq_api_key')) keyInput.value = localStorage.getItem('groq_api_key');
+        modal.classList.remove('hidden');
+      };
+      const closeModal = () => modal.classList.add('hidden');
+
+      if (btnOpen) btnOpen.addEventListener('click', openModal);
+      if (btnOpenLink) btnOpenLink.addEventListener('click', openModal);
+      if (btnClose) btnClose.addEventListener('click', closeModal);
+      if (btnCancel) btnCancel.addEventListener('click', closeModal);
+
+      btnSave.addEventListener('click', () => {
+        const key = keyInput.value.trim();
+        if (!key) {
+          localStorage.removeItem('groq_api_key');
+          alert("Groq API Key removed. Studio will use local or manual transcription.");
+        } else {
+          localStorage.setItem('groq_api_key', key);
+          localStorage.setItem('groq_model', modelSelect.value);
+          localStorage.setItem('groq_lang', langSelect.value);
+          alert("⚡ Groq Cloud AI configured successfully! Instant 0.5s transcription active.");
+        }
+        checkAiEngine();
+        closeModal();
+      });
+
+      btnTest.addEventListener('click', async () => {
+        const key = keyInput.value.trim();
+        if (!key) {
+          alert("Please enter a Groq API Key first!");
+          return;
+        }
+        btnTest.innerText = "Testing...";
+        btnTest.disabled = true;
+        try {
+          const res = await fetch('https://api.groq.com/openai/v1/models', {
+            headers: { 'Authorization': `Bearer ${key}` }
+          });
+          if (res.ok) {
+            alert("✅ Connection Successful! Your Groq API key is valid and active.");
+          } else {
+            const err = await res.json();
+            alert("❌ Groq Error: " + (err.error?.message || res.statusText));
+          }
+        } catch (e) {
+          alert("❌ Network Error testing key: " + e.message);
+        } finally {
+          btnTest.innerText = "Test Connection";
+          btnTest.disabled = false;
+        }
+      });
+    }
+
+    // ==========================================
+    // VIDEO & PLAYBACK LOGIC
+    // ==========================================
+    function setupVideoControls() {
+      // Play / Pause
+      btnPlayPause.addEventListener('click', togglePlay);
+      video.addEventListener('click', togglePlay);
+
+      function togglePlay() {
+        if (video.paused) {
+          video.play();
+          btnPlayPause.innerHTML = '⏸';
+        } else {
+          video.pause();
+          btnPlayPause.innerHTML = '▶';
+        }
+      }
+
+      document.getElementById('btnStop').addEventListener('click', () => {
+        video.pause();
+        video.currentTime = 0;
+        btnPlayPause.innerHTML = '▶';
+      });
+
+      document.getElementById('btnMute').addEventListener('click', (e) => {
+        video.muted = !video.muted;
+        e.target.innerHTML = video.muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('speedSelect').addEventListener('change', (e) => {
+        video.playbackRate = parseFloat(e.target.value);
+      });
+
+      // Video Time Updates
+      video.addEventListener('timeupdate', () => {
+        const curr = video.currentTime;
+        const dur = video.duration || 1;
+        scrubber.value = (curr / dur) * 100;
+        currentTimeDisplay.innerText = formatTime(curr);
+        renderActiveCaptions(curr);
+      });
+
+      video.addEventListener('loadedmetadata', () => {
+        durationDisplay.innerText = formatTime(video.duration);
+      });
+
+      // Scrubber Interaction
+      scrubber.addEventListener('input', (e) => {
+        const seekTime = (e.target.value / 100) * video.duration;
+        video.currentTime = seekTime;
+        renderActiveCaptions(seekTime);
+      });
+
+      // Video File Upload
+      document.getElementById('videoUploadInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          loadVideoFile(file);
+        }
+      });
+
+      // Drag & drop
+      const dropZone = document.getElementById('videoContainer');
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('ring-2', 'ring-purple-500'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('ring-2', 'ring-purple-500'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('ring-2', 'ring-purple-500');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadVideoFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      document.getElementById('btnLoadDemo').addEventListener('click', loadSampleDemo);
+    }
+
+    function loadVideoFile(file) {
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.load();
+      emptyState.classList.add('hidden');
+      video.onloadedmetadata = () => {
+        state.videoDuration = video.duration;
+        durationDisplay.innerText = formatTime(video.duration);
+        // If words are empty, create default template
+        if (state.words.length === 0) {
+          generateEvenlySpacedWords("Welcome to AI Viral Caption Studio! Add your captions now.", video.duration);
+        }
+        video.play();
+        btnPlayPause.innerHTML = '⏸';
+      };
+    }
+
+    // Creates an animated demo video using HTML Canvas if no local video is uploaded
+    function loadSampleDemo() {
+      // Create a smooth looping gradient canvas video
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 1280;
+      const ctx = canvas.getContext('2d');
+      const stream = canvas.captureStream(30);
+
+      let hue = 260;
+      let frame = 0;
+      function drawDemo() {
+        hue = (hue + 0.3) % 360;
+        frame++;
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, `hsl(${hue}, 60%, 12%)`);
+        grad.addColorStop(0.5, `hsl(${(hue + 40) % 360}, 70%, 18%)`);
+        grad.addColorStop(1, `hsl(${(hue + 80) % 360}, 65%, 10%)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Ambient pulsating circles
+        ctx.fillStyle = `hsla(${(hue + 120) % 360}, 90%, 55%, 0.15)`;
+        ctx.beginPath();
+        ctx.arc(360, 480 + Math.sin(frame * 0.05) * 30, 220, 0, Math.PI * 2);
+        ctx.fill();
+
+        requestAnimationFrame(drawDemo);
+      }
+      drawDemo();
+
+      // MediaRecorder to create 8.5s demo blob
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        video.src = URL.createObjectURL(blob);
+        video.loop = true;
+        emptyState.classList.add('hidden');
+        state.words = JSON.parse(JSON.stringify(SAMPLE_WORDS));
+        state.videoDuration = 8.5;
+        refreshWordsList();
+        video.play();
+        btnPlayPause.innerHTML = '⏸';
+      };
+      recorder.start();
+      setTimeout(() => recorder.stop(), 8500);
+    }
+
+    // ==========================================
+    // CAPTION RENDERING ENGINE
+    // ==========================================
+    function renderActiveCaptions(currentTime) {
+      if (!state.words || state.words.length === 0) {
+        captionContent.innerHTML = '';
+        return;
+      }
+
+      // Group words into chunks of state.chunkSize
+      const chunks = [];
+      for (let i = 0; i < state.words.length; i += state.chunkSize) {
+        chunks.push(state.words.slice(i, i + state.chunkSize));
+      }
+
+      // Find which chunk is active right now
+      let activeChunk = null;
+      let activeWord = null;
+
+      for (const chunk of chunks) {
+        const chunkStart = chunk[0].start;
+        const chunkEnd = chunk[chunk.length - 1].end + 0.15; // slight trailing grace period
+        if (currentTime >= chunkStart && currentTime <= chunkEnd) {
+          activeChunk = chunk;
+          break;
+        }
+      }
+
+      if (!activeChunk) {
+        captionContent.innerHTML = '';
+        return;
+      }
+
+      // Find specific active word inside the chunk
+      for (const w of activeChunk) {
+        if (currentTime >= w.start && currentTime <= w.end) {
+          activeWord = w;
+          break;
+        }
+      }
+
+      // Build HTML for the chunk
+      let html = '';
+      activeChunk.forEach((w) => {
+        const isActive = (w === activeWord);
+        let wordText = w.word;
+
+        // Apply text transform
+        if (state.style.textCase === 'uppercase') wordText = wordText.toUpperCase();
+        else if (state.style.textCase === 'capitalize') wordText = wordText.charAt(0).toUpperCase() + wordText.slice(1);
+
+        // Smart Emojis injection
+        if (state.style.autoEmoji) {
+          const lower = w.word.toLowerCase().replace(/[^a-z]/g, '');
+          if (EMOJI_MAP[lower]) {
+            wordText += ' ' + EMOJI_MAP[lower];
+          }
+        }
+
+        // Stroke styling
+        let strokeClass = '';
+        let strokeStyle = '';
+        if (state.style.stroke === 'thin') strokeStyle = '-webkit-text-stroke: 1.5px #000;';
+        else if (state.style.stroke === 'thick') strokeStyle = '-webkit-text-stroke: 3px #000;';
+        else if (state.style.stroke === 'heavy') strokeStyle = '-webkit-text-stroke: 5px #000;';
+
+        // Background box styling
+        let boxStyle = '';
+        if (isActive) {
+          if (state.style.box === 'red') boxStyle = 'background-color: #dc2626; padding: 2px 8px; border-radius: 8px;';
+          else if (state.style.box === 'yellow') boxStyle = 'background-color: #eab308; color: #000 !important; padding: 2px 8px; border-radius: 8px;';
+          else if (state.style.box === 'dark') boxStyle = 'background-color: rgba(15, 23, 42, 0.85); padding: 2px 8px; border-radius: 8px;';
+        }
+
+        const color = isActive ? state.style.activeColor : state.style.inactiveColor;
+        const bounceClass = (isActive && state.style.popBounce) ? 'animate-hormozi' : '';
+
+        html += `
+          <span class="inline-block mx-1.5 transition-all duration-75 ${bounceClass}" style="color: ${color}; ${strokeStyle} ${boxStyle}">
+            ${wordText}
+          </span>
+        `;
+      });
+
+      captionContent.innerHTML = html;
+      applyCaptionStyles();
+    }
+
+    function applyCaptionStyles() {
+      captionContent.style.fontFamily = `"${state.style.fontFamily}", sans-serif`;
+      captionContent.style.fontSize = `${state.style.fontSize}px`;
+      captionOverlay.style.bottom = `${state.style.posY}%`;
+    }
+
+    // ==========================================
+    // STYLES & PRESETS
+    // ==========================================
+    function setupPresets() {
+      const PRESETS = {
+        hormozi: {
+          fontFamily: 'Montserrat',
+          fontSize: 44,
+          posY: 22,
+          textCase: 'uppercase',
+          activeColor: '#FFE600',
+          inactiveColor: '#FFFFFF',
+          stroke: 'thick',
+          box: 'none',
+          autoEmoji: true,
+          popBounce: true,
+          chunkSize: 3
+        },
+        beast: {
+          fontFamily: 'Bangers',
+          fontSize: 48,
+          posY: 25,
+          textCase: 'uppercase',
+          activeColor: '#10B981',
+          inactiveColor: '#06B6D4',
+          stroke: 'heavy',
+          box: 'none',
+          autoEmoji: true,
+          popBounce: true,
+          chunkSize: 2
+        },
+        redpill: {
+          fontFamily: 'Outfit',
+          fontSize: 40,
+          posY: 20,
+          textCase: 'uppercase',
+          activeColor: '#FFFFFF',
+          inactiveColor: '#E2E8F0',
+          stroke: 'none',
+          box: 'red',
+          autoEmoji: true,
+          popBounce: true,
+          chunkSize: 3
+        },
+        luxury: {
+          fontFamily: 'Poppins',
+          fontSize: 38,
+          posY: 24,
+          textCase: 'capitalize',
+          activeColor: '#FBBF24',
+          inactiveColor: '#F1F5F9',
+          stroke: 'thin',
+          box: 'none',
+          autoEmoji: false,
+          popBounce: false,
+          chunkSize: 4
+        },
+        karaoke: {
+          fontFamily: 'Montserrat',
+          fontSize: 38,
+          posY: 18,
+          textCase: 'normal',
+          activeColor: '#38BDF8',
+          inactiveColor: '#64748B',
+          stroke: 'thin',
+          box: 'dark',
+          autoEmoji: false,
+          popBounce: false,
+          chunkSize: 5
+        },
+        minimal: {
+          fontFamily: 'Outfit',
+          fontSize: 34,
+          posY: 16,
+          textCase: 'normal',
+          activeColor: '#FFFFFF',
+          inactiveColor: '#94A3B8',
+          stroke: 'none',
+          box: 'dark',
+          autoEmoji: false,
+          popBounce: false,
+          chunkSize: 4
+        }
+      };
+
+      document.querySelectorAll('.preset-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pName = btn.dataset.preset;
+          const cfg = PRESETS[pName];
+          if (cfg) {
+            Object.assign(state.style, cfg);
+            state.chunkSize = cfg.chunkSize;
+            syncControlsFromState();
+            renderActiveCaptions(video.currentTime);
+          }
+        });
+      });
+    }
+
+    function setupStyleControls() {
+      // Font select
+      document.getElementById('fontSelect').addEventListener('change', e => {
+        state.style.fontFamily = e.target.value;
+        applyCaptionStyles();
+      });
+
+      // Text case
+      document.getElementById('caseSelect').addEventListener('change', e => {
+        state.style.textCase = e.target.value;
+        renderActiveCaptions(video.currentTime);
+      });
+
+      // Font size slider
+      const sizeSlider = document.getElementById('fontSizeSlider');
+      sizeSlider.addEventListener('input', e => {
+        state.style.fontSize = parseInt(e.target.value);
+        document.getElementById('fontSizeVal').innerText = `${e.target.value}px`;
+        applyCaptionStyles();
+      });
+
+      // Position Y slider
+      const posYSlider = document.getElementById('posYSlider');
+      posYSlider.addEventListener('input', e => {
+        state.style.posY = parseInt(e.target.value);
+        document.getElementById('posYVal').innerText = `${e.target.value}% from bottom`;
+        applyCaptionStyles();
+      });
+
+      // Chunk Buttons
+      document.querySelectorAll('.chunk-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.chunk-btn').forEach(b => {
+            b.classList.remove('active', 'border-purple-500', 'bg-purple-600', 'text-white');
+            b.classList.add('border-slate-700', 'bg-slate-800', 'text-slate-300');
+          });
+          btn.classList.add('active', 'border-purple-500', 'bg-purple-600', 'text-white');
+          state.chunkSize = parseInt(btn.dataset.chunk);
+          renderActiveCaptions(video.currentTime);
+        });
+      });
+
+      // Color pickers
+      const activeColorPicker = document.getElementById('activeColorPicker');
+      activeColorPicker.addEventListener('input', e => {
+        state.style.activeColor = e.target.value;
+        document.getElementById('activeColorHex').innerText = e.target.value.toUpperCase();
+        renderActiveCaptions(video.currentTime);
+      });
+
+      const inactiveColorPicker = document.getElementById('inactiveColorPicker');
+      inactiveColorPicker.addEventListener('input', e => {
+        state.style.inactiveColor = e.target.value;
+        document.getElementById('inactiveColorHex').innerText = e.target.value.toUpperCase();
+        renderActiveCaptions(video.currentTime);
+      });
+
+      // Stroke & Box
+      document.getElementById('strokeSelect').addEventListener('change', e => {
+        state.style.stroke = e.target.value;
+        renderActiveCaptions(video.currentTime);
+      });
+
+      document.getElementById('boxSelect').addEventListener('change', e => {
+        state.style.box = e.target.value;
+        renderActiveCaptions(video.currentTime);
+      });
+
+      // Toggles
+      document.getElementById('autoEmojiToggle').addEventListener('change', e => {
+        state.style.autoEmoji = e.target.checked;
+        renderActiveCaptions(video.currentTime);
+      });
+
+      document.getElementById('popBounceToggle').addEventListener('change', e => {
+        state.style.popBounce = e.target.checked;
+        renderActiveCaptions(video.currentTime);
+      });
+    }
+
+    function syncControlsFromState() {
+      document.getElementById('fontSelect').value = state.style.fontFamily;
+      document.getElementById('caseSelect').value = state.style.textCase;
+      document.getElementById('fontSizeSlider').value = state.style.fontSize;
+      document.getElementById('fontSizeVal').innerText = `${state.style.fontSize}px`;
+      document.getElementById('posYSlider').value = state.style.posY;
+      document.getElementById('posYVal').innerText = `${state.style.posY}% from bottom`;
+      document.getElementById('activeColorPicker').value = state.style.activeColor;
+      document.getElementById('activeColorHex').innerText = state.style.activeColor;
+      document.getElementById('inactiveColorPicker').value = state.style.inactiveColor;
+      document.getElementById('inactiveColorHex').innerText = state.style.inactiveColor;
+      document.getElementById('strokeSelect').value = state.style.stroke;
+      document.getElementById('boxSelect').value = state.style.box;
+      document.getElementById('autoEmojiToggle').checked = state.style.autoEmoji;
+      document.getElementById('popBounceToggle').checked = state.style.popBounce;
+      applyCaptionStyles();
+    }
+
+    // ==========================================
+    // TRANSCRIPT & WORDS LIST
+    // ==========================================
+    function refreshWordsList() {
+      wordsCountBadge.innerText = state.words.length;
+      wordsListContainer.innerHTML = '';
+
+      state.words.forEach((w, idx) => {
+        const row = document.createElement('div');
+        row.className = "flex items-center gap-2 p-2 rounded-lg bg-slate-800/50 hover:bg-slate-800 border border-slate-700/60 text-xs transition group";
+        row.innerHTML = `
+          <button class="text-purple-400 font-mono text-[10px] w-12 text-left hover:underline" title="Jump to word">
+            ${formatTime(w.start)}
+          </button>
+          <input type="text" class="word-text-input flex-1 bg-transparent border-0 font-bold text-white focus:bg-slate-900 focus:ring-1 focus:ring-purple-500 rounded px-1.5 py-0.5 outline-none" value="${w.word}">
+          <span class="text-[10px] font-mono text-slate-500 w-12 text-right">${formatTime(w.end)}</span>
+          <button class="btn-del-word text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition px-1">
+            ✕
+          </button>
+        `;
+
+        // Jump to word on time click
+        row.querySelector('button').addEventListener('click', () => {
+          video.currentTime = w.start;
+          renderActiveCaptions(w.start);
+        });
+
+        // Edit text
+        row.querySelector('.word-text-input').addEventListener('input', (e) => {
+          w.word = e.target.value;
+          renderActiveCaptions(video.currentTime);
+        });
+
+        // Delete word
+        row.querySelector('.btn-del-word').addEventListener('click', () => {
+          state.words.splice(idx, 1);
+          refreshWordsList();
+          renderActiveCaptions(video.currentTime);
+        });
+
+        wordsListContainer.appendChild(row);
+      });
+    }
+
+    document.getElementById('btnAddWord').addEventListener('click', () => {
+      const last = state.words[state.words.length - 1];
+      const start = last ? last.end + 0.1 : video.currentTime;
+      state.words.push({ word: "NEW", start: round(start, 2), end: round(start + 0.4, 2) });
+      refreshWordsList();
+    });
+
+    // Auto-transcribe using Groq Cloud AI, Vercel Serverless, or Local Faster-Whisper
+    document.getElementById('btnAiTranscribe').addEventListener('click', async () => {
+      const fileInput = document.getElementById('videoUploadInput');
+      const file = fileInput.files[0];
+      if (!file) {
+        alert("Please upload a video file first using the 'Upload Video' button above!");
+        return;
+      }
+
+      const engineInfo = await checkAiEngine();
+      if (!engineInfo || !engineInfo.engine) {
+        // Pop open the Groq Settings modal to guide user
+        document.getElementById('groqSettingsModal').classList.remove('hidden');
+        alert("⚡ Instant AI Transcription Setup:\n\nPlease enter your free Groq API Key to enable superfast 0.5s transcription!\n\n(Click 'Get Free Key' in the popup to get one in 10 seconds - 100% free forever, no card needed).");
+        return;
+      }
+
+      const btn = document.getElementById('btnAiTranscribe');
+      const origText = btn.innerHTML;
+      btn.innerHTML = `<span class="animate-spin">🔄</span> Transcribing with ${engineInfo.engine === 'groq' ? 'Groq Cloud AI' : 'AI'}...`;
+      btn.disabled = true;
+
+      try {
+        let wordsList = [];
+
+        if (engineInfo.engine === 'groq') {
+          // Direct Groq Cloud Whisper API
+          if (file.size > 25 * 1024 * 1024) {
+            alert("File is larger than 25MB (Groq API limit). Please compress or use a shorter video clip.");
+            btn.innerHTML = origText;
+            btn.disabled = false;
+            return;
+          }
+
+          const model = localStorage.getItem('groq_model') || 'whisper-large-v3-turbo';
+          const lang = localStorage.getItem('groq_lang') || '';
+
+          const groqFormData = new FormData();
+          groqFormData.append('file', file);
+          groqFormData.append('model', model);
+          groqFormData.append('response_format', 'verbose_json');
+          groqFormData.append('timestamp_granularities[]', 'word');
+          if (lang) groqFormData.append('language', lang);
+
+          const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${engineInfo.key}`
+            },
+            body: groqFormData
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `Groq API returned HTTP ${res.status}`);
+          }
+
+          const groqData = await res.json();
+          if (groqData.words && groqData.words.length > 0) {
+            wordsList = groqData.words.map(w => ({
+              word: (w.word || '').trim(),
+              start: Math.round((w.start || 0) * 100) / 100,
+              end: Math.round((w.end || 0) * 100) / 100,
+              confidence: 0.95
+            })).filter(w => w.word.length > 0);
+          } else if (groqData.text) {
+            // Fallback word split if words array empty
+            const raw = groqData.text.trim().split(/\s+/);
+            const dur = groqData.duration || video.duration || 10;
+            const wDur = dur / raw.length;
+            wordsList = raw.map((w, i) => ({
+              word: w,
+              start: Math.round(i * wDur * 100) / 100,
+              end: Math.round((i + 1) * wDur * 100) / 100,
+              confidence: 0.9
+            }));
+          }
+        } else if (engineInfo.engine === 'vercel') {
+          // Vercel serverless proxy
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('model', 'whisper-large-v3-turbo');
+          formData.append('response_format', 'verbose_json');
+          formData.append('timestamp_granularities[]', 'word');
+
+          const res = await fetch('/api/transcribe', {
+            method: 'POST',
+            body: formData
+          });
+          const vdata = await res.json();
+          if (vdata.words && vdata.words.length > 0) {
+            wordsList = vdata.words.map(w => ({
+              word: (w.word || '').trim(),
+              start: Math.round((w.start || 0) * 100) / 100,
+              end: Math.round((w.end || 0) * 100) / 100,
+              confidence: 0.95
+            })).filter(w => w.word.length > 0);
+          }
+        } else if (engineInfo.engine === 'local') {
+          // Local faster-whisper Python backend
+          const formData = new FormData();
+          formData.append('video', file);
+
+          const res = await fetch('http://127.0.0.1:5000/transcribe', {
+            method: 'POST',
+            body: formData
+          });
+          const data = await res.json();
+          if (data.words && data.words.length > 0) {
+            wordsList = data.words;
+          }
+        }
+
+        if (wordsList.length > 0) {
+          state.words = wordsList;
+          refreshWordsList();
+          renderActiveCaptions(video.currentTime);
+          alert(`🎉 Success! Transcribed ${wordsList.length} words with millisecond timing!`);
+        } else {
+          alert("Transcription returned no speech or words. Please check your audio quality.");
+        }
+      } catch (err) {
+        alert("Transcription failed: " + err.message);
+      } finally {
+        btn.innerHTML = origText;
+        btn.disabled = false;
+      }
+    });
+
+    // ==========================================
+    // SCRIPT MODAL (AUTO-SYNC TEXT)
+    // ==========================================
+    function setupScriptModal() {
+      const modal = document.getElementById('pasteScriptModal');
+      document.getElementById('btnPasteScript').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('btnCloseScriptModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btnCancelScript').addEventListener('click', () => modal.classList.add('hidden'));
+
+      document.getElementById('btnApplyScript').addEventListener('click', () => {
+        const text = document.getElementById('scriptTextarea').value.trim();
+        if (!text) return;
+        const dur = video.duration || 10;
+        generateEvenlySpacedWords(text, dur);
+        modal.classList.add('hidden');
+      });
+    }
+
+    function generateEvenlySpacedWords(text, duration) {
+      const rawWords = text.trim().split(/\s+/).filter(w => w.length > 0);
+      if (rawWords.length === 0) return;
+
+      const wordDur = duration / rawWords.length;
+      state.words = rawWords.map((wd, i) => ({
+        word: wd.replace(/^[^\w]+|[^\w]+$/g, ''), // clean punctuation
+        start: round(i * wordDur, 2),
+        end: round((i + 1) * wordDur, 2)
+      }));
+
+      refreshWordsList();
+      renderActiveCaptions(video.currentTime);
+    }
+
+    // Import SRT
+    document.getElementById('srtFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const content = event.target.result;
+        parseSRT(content);
+      };
+      reader.readAsText(file);
+    });
+
+    function parseSRT(data) {
+      const blocks = data.trim().replace(/\r\n/g, '\n').split('\n\n');
+      const parsedWords = [];
+
+      blocks.forEach(b => {
+        const lines = b.split('\n');
+        if (lines.length >= 2) {
+          const timeLine = lines[1].includes('-->') ? lines[1] : (lines[0].includes('-->') ? lines[0] : null);
+          if (timeLine) {
+            const [startStr, endStr] = timeLine.split('-->').map(s => s.trim());
+            const startSec = srtTimeToSeconds(startStr);
+            const endSec = srtTimeToSeconds(endStr);
+            const textLines = lines.slice(lines[1].includes('-->') ? 2 : 1).join(' ').trim();
+            const words = textLines.split(/\s+/).filter(w => w.length > 0);
+            const dur = (endSec - startSec) / words.length;
+
+            words.forEach((w, idx) => {
+              parsedWords.push({
+                word: w,
+                start: round(startSec + idx * dur, 2),
+                end: round(startSec + (idx + 1) * dur, 2)
+              });
+            });
+          }
+        }
+      });
+
+      if (parsedWords.length > 0) {
+        state.words = parsedWords;
+        refreshWordsList();
+        renderActiveCaptions(video.currentTime);
+        alert(`Imported ${parsedWords.length} words from subtitle file!`);
+      }
+    }
+
+    function srtTimeToSeconds(timeStr) {
+      const parts = timeStr.replace(',', '.').split(':');
+      if (parts.length === 3) {
+        return parseFloat(parts[0]) * 3600 + parseFloat(parts[1]) * 60 + parseFloat(parts[2]);
+      }
+      return 0;
+    }
+
+    // ==========================================
+    // EXPORT & RENDER ENGINE (CANVAS + MEDIARECORDER)
+    // ==========================================
+    document.getElementById('btnStartRender').addEventListener('click', async () => {
+      if (!video.src) {
+        alert("Please load or upload a video first!");
+        return;
+      }
+
+      const renderOverlay = document.getElementById('renderOverlay');
+      const progressBar = document.getElementById('renderProgressBar');
+      const renderTitle = document.getElementById('renderTitle');
+      const btnCancel = document.getElementById('btnCancelRender');
+
+      renderOverlay.classList.remove('hidden');
+      progressBar.style.width = '0%';
+      renderTitle.innerText = `Exporting Video... (0%)`;
+
+      // CRITICAL FIX: Temporarily disable loop during export so video does NOT loop back to 0%!
+      const wasLooping = video.loop;
+      video.loop = false;
+
+      video.pause();
+      video.currentTime = 0;
+
+      // Ensure video is at 0 before starting
+      await new Promise(resolve => {
+        if (video.currentTime === 0 && video.readyState >= 2) {
+          resolve();
+        } else {
+          const onSeek = () => {
+            video.removeEventListener('seeked', onSeek);
+            resolve();
+          };
+          video.addEventListener('seeked', onSeek);
+        }
+      });
+
+      // Create high-res offscreen rendering canvas matching video dimensions
+      const vWidth = video.videoWidth || 720;
+      const vHeight = video.videoHeight || 1280;
+      const canvas = document.createElement('canvas');
+      canvas.width = vWidth;
+      canvas.height = vHeight;
+      const ctx = canvas.getContext('2d');
+
+      const stream = canvas.captureStream(30);
+
+      // Safe Audio Capture (Reuses AudioContext to avoid InvalidStateError)
+      try {
+        if (!window.__appAudioCtx) {
+          window.__appAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          window.__appAudioSource = window.__appAudioCtx.createMediaElementSource(video);
+          window.__appAudioDest = window.__appAudioCtx.createMediaStreamDestination();
+          window.__appAudioSource.connect(window.__appAudioDest);
+          window.__appAudioSource.connect(window.__appAudioCtx.destination);
+        }
+        if (window.__appAudioCtx.state === 'suspended') {
+          window.__appAudioCtx.resume();
+        }
+        if (window.__appAudioDest) {
+          window.__appAudioDest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+        }
+      } catch (e) {
+        console.warn("Audio stream routing note:", e);
+      }
+
+      let mimeType = 'video/webm;codecs=vp9';
+      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+        mimeType = 'video/mp4;codecs=avc1';
+      } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+        mimeType = 'video/mp4';
+      } else if (MediaRecorder.isTypeSupported('video/webm')) {
+        mimeType = 'video/webm';
+      }
+
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+      const recordedChunks = [];
+      let isExporting = true;
+      let animFrameId = null;
+
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      function stopAndDownload() {
+        if (!isExporting) return;
+        isExporting = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        video.pause();
+        video.loop = wasLooping; // Restore original loop setting
+        video.onended = null;
+
+        if (recorder.state === 'recording') {
+          recorder.stop();
+        }
+      }
+
+      // Handle Cancel Button
+      btnCancel.onclick = () => {
+        if (!isExporting) return;
+        isExporting = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        video.pause();
+        video.loop = wasLooping;
+        video.onended = null;
+        if (recorder.state === 'recording') recorder.stop();
+        renderOverlay.classList.add('hidden');
+      };
+
+      recorder.onstop = () => {
+        renderOverlay.classList.add('hidden');
+        if (recordedChunks.length === 0) return;
+
+        const blob = new Blob(recordedChunks, { type: mimeType });
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        a.download = `captioned_video_${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        alert("🎉 Video export complete! Your captioned video has been downloaded.");
+      };
+
+      video.onended = () => {
+        progressBar.style.width = '100%';
+        renderTitle.innerText = `Finalizing Export... (100%)`;
+        stopAndDownload();
+      };
+
+      recorder.start();
+      try {
+        await video.play();
+      } catch (err) {
+        console.error("Video play error during export:", err);
+      }
+
+      function drawFrame() {
+        if (!isExporting) return;
+
+        // Bulletproof Stop check: If video reached end or is within 0.08s of duration
+        if (video.ended || video.currentTime >= (video.duration - 0.08)) {
+          progressBar.style.width = '100%';
+          renderTitle.innerText = `Finalizing Export... (100%)`;
+          stopAndDownload();
+          return;
+        }
+
+        // Draw current video frame to canvas
+        ctx.drawImage(video, 0, 0, vWidth, vHeight);
+
+        // Draw Subtitles onto Canvas
+        drawCanvasSubtitles(ctx, vWidth, vHeight, video.currentTime);
+
+        // Update progress bar strictly clamped to 100%
+        const pct = Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100));
+        progressBar.style.width = `${pct}%`;
+        renderTitle.innerText = `Exporting Video... (${Math.round(pct)}%)`;
+
+        animFrameId = requestAnimationFrame(drawFrame);
+      }
+
+      animFrameId = requestAnimationFrame(drawFrame);
+    });
+
+    function drawCanvasSubtitles(ctx, width, height, currentTime) {
+      if (!state.words || state.words.length === 0) return;
+
+      const chunks = [];
+      for (let i = 0; i < state.words.length; i += state.chunkSize) {
+        chunks.push(state.words.slice(i, i + state.chunkSize));
+      }
+
+      let activeChunk = null;
+      let activeWord = null;
+
+      for (const chunk of chunks) {
+        if (currentTime >= chunk[0].start && currentTime <= chunk[chunk.length - 1].end + 0.15) {
+          activeChunk = chunk;
+          break;
+        }
+      }
+
+      if (!activeChunk) return;
+
+      for (const w of activeChunk) {
+        if (currentTime >= w.start && currentTime <= w.end) {
+          activeWord = w;
+          break;
+        }
+      }
+
+      // Canvas font settings scaled to canvas height
+      const scaleFactor = height / 640;
+      const fontSize = state.style.fontSize * scaleFactor;
+      ctx.font = `900 ${fontSize}px "${state.style.fontFamily}", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const yPos = height - (height * (state.style.posY / 100));
+
+      // Calculate total width of chunk to center it
+      let totalWidth = 0;
+      const wordMetrics = activeChunk.map(w => {
+        let t = w.word;
+        if (state.style.textCase === 'uppercase') t = t.toUpperCase();
+        else if (state.style.textCase === 'capitalize') t = t.charAt(0).toUpperCase() + t.slice(1);
+        if (state.style.autoEmoji) {
+          const lower = w.word.toLowerCase().replace(/[^a-z]/g, '');
+          if (EMOJI_MAP[lower]) t += ' ' + EMOJI_MAP[lower];
+        }
+        const m = ctx.measureText(t);
+        const wWidth = m.width + (16 * scaleFactor);
+        totalWidth += wWidth;
+        return { text: t, width: wWidth, isCurrent: (w === activeWord) };
+      });
+
+      let startX = (width - totalWidth) / 2;
+
+      wordMetrics.forEach(item => {
+        const centerX = startX + (item.width / 2);
+
+        // Draw background box if enabled
+        if (item.isCurrent && state.style.box !== 'none') {
+          ctx.save();
+          if (state.style.box === 'red') ctx.fillStyle = '#dc2626';
+          else if (state.style.box === 'yellow') ctx.fillStyle = '#eab308';
+          else if (state.style.box === 'dark') ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          const pad = 8 * scaleFactor;
+          ctx.beginPath();
+          ctx.roundRect(startX + pad, yPos - (fontSize * 0.65), item.width - (pad * 2), fontSize * 1.3, 10 * scaleFactor);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Draw Stroke / Outline
+        if (state.style.stroke !== 'none') {
+          ctx.save();
+          ctx.strokeStyle = '#000000';
+          let lw = 4 * scaleFactor;
+          if (state.style.stroke === 'thin') lw = 2 * scaleFactor;
+          else if (state.style.stroke === 'heavy') lw = 7 * scaleFactor;
+          ctx.lineWidth = lw;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(item.text, centerX, yPos);
+          ctx.restore();
+        }
+
+        // Draw Fill Text
+        ctx.save();
+        ctx.fillStyle = item.isCurrent ? state.style.activeColor : state.style.inactiveColor;
+        if (item.isCurrent && state.style.box === 'yellow') ctx.fillStyle = '#000000';
+        ctx.fillText(item.text, centerX, yPos);
+        ctx.restore();
+
+        startX += item.width;
+      });
+    }
+
+    // ==========================================
+    // EXPORT SUBTITLE FILES (.SRT & .ASS)
+    // ==========================================
+    document.getElementById('btnDownloadSrt').addEventListener('click', () => {
+      if (!state.words || state.words.length === 0) {
+        alert("No captions to export!");
+        return;
+      }
+      let srtContent = '';
+      const chunks = [];
+      for (let i = 0; i < state.words.length; i += state.chunkSize) {
+        chunks.push(state.words.slice(i, i + state.chunkSize));
+      }
+
+      chunks.forEach((chunk, idx) => {
+        const start = secondsToSrt(chunk[0].start);
+        const end = secondsToSrt(chunk[chunk.length - 1].end);
+        const text = chunk.map(w => w.word).join(' ');
+        srtContent += `${idx + 1}\n${start} --> ${end}\n${text}\n\n`;
+      });
+
+      downloadFile(srtContent, 'captions.srt', 'text/plain');
+    });
+
+    document.getElementById('btnDownloadAss').addEventListener('click', () => {
+      if (!state.words || state.words.length === 0) {
+        alert("No captions to export!");
+        return;
+      }
+
+      let assContent = `[Script Info]
+Title: AI Viral Captions
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Hormozi,${state.style.fontFamily},80,&H00FFFFFF,&H0000E6FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,40,40,240,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+
+      const chunks = [];
+      for (let i = 0; i < state.words.length; i += state.chunkSize) {
+        chunks.push(state.words.slice(i, i + state.chunkSize));
+      }
+
+      chunks.forEach(chunk => {
+        const start = secondsToAss(chunk[0].start);
+        const end = secondsToAss(chunk[chunk.length - 1].end);
+        // Highlight active word in ASS format
+        const text = chunk.map(w => `{\\c&H00${hexToBgr(state.style.activeColor)}&}${w.word}{\\c&H00${hexToBgr(state.style.inactiveColor)}&}`).join(' ');
+        assContent += `Dialogue: 0,${start},${end},Hormozi,,0,0,0,,${text}\n`;
+      });
+
+      downloadFile(assContent, 'captions.ass', 'text/plain');
+    });
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function secondsToSrt(sec) {
+      const d = new Date(sec * 1000);
+      const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      const ss = String(d.getUTCSeconds()).padStart(2, '0');
+      const ms = String(d.getUTCMilliseconds()).padStart(3, '0');
+      return `${hh}:${mm}:${ss},${ms}`;
+    }
+
+    function secondsToAss(sec) {
+      const d = new Date(sec * 1000);
+      const hh = String(Math.floor(sec / 3600));
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+      const ss = String(d.getUTCSeconds()).padStart(2, '0');
+      const cs = String(Math.floor(d.getUTCMilliseconds() / 10)).padStart(2, '0');
+      return `${hh}:${mm}:${ss}.${cs}`;
+    }
+
+    function hexToBgr(hex) {
+      const c = hex.replace('#', '');
+      if (c.length === 6) {
+        return c.substring(4, 6) + c.substring(2, 4) + c.substring(0, 2);
+      }
+      return 'FFFFFF';
+    }
+
+    // ==========================================
+    // UTILITIES
+    // ==========================================
+    function setupTabs() {
+      const tabBtns = document.querySelectorAll('.tab-nav-btn');
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabBtns.forEach(b => {
+            b.classList.remove('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
+            b.classList.add('border-transparent', 'text-slate-400');
+          });
+          btn.classList.add('active', 'border-purple-500', 'text-purple-400', 'bg-slate-800/40');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+          document.getElementById(btn.dataset.tab).classList.remove('hidden');
+        });
+      });
+    }
+
+    function setupAspectRatios() {
+      const container = document.getElementById('videoContainer');
+      document.querySelectorAll('.aspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.aspect-btn').forEach(b => {
+            b.classList.remove('active', 'bg-purple-600', 'text-white');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('active', 'bg-purple-600', 'text-white');
+          btn.classList.remove('text-slate-400');
+
+          const r = btn.dataset.ratio;
+          if (r === '9:16') {
+            container.style.width = '360px';
+            container.style.height = '640px';
+          } else if (r === '1:1') {
+            container.style.width = '480px';
+            container.style.height = '480px';
+          } else if (r === '16:9') {
+            container.style.width = '640px';
+            container.style.height = '360px';
+          }
+        });
+      });
+    }
+
+    function formatTime(seconds) {
+      if (isNaN(seconds) || seconds < 0) return "0:00";
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function round(num, decimals) {
+      const factor = Math.pow(10, decimals);
+      return Math.round(num * factor) / factor;
+    }
+  </script>
+</body>
+</html>
