@@ -631,6 +631,8 @@
       aspectRatio: '9:16', // Default 9:16 vertical Short/Reel
       words: [], // { word, start, end }
       chunkSize: 2, // Words visible together (punchy viral standard)
+      isUserVideo: false,
+      uploadedFile: null,
       style: {
         fontFamily: 'Montserrat',
         fontSize: 42,
@@ -706,7 +708,6 @@
       setupScriptModal();
       setupGroqSettingsModal();
       setupAspectRatios();
-      loadSampleDemo(); // Start with lively demo
     });
 
     // Check AI Engine availability (Groq Cloud API key, Vercel Serverless, or Local Whisper)
@@ -884,6 +885,8 @@
         if (file) {
           loadVideoFile(file);
         }
+        // Reset input value so re-uploading same file still fires change event
+        e.target.value = '';
       });
 
       // Drag & drop
@@ -901,7 +904,28 @@
       document.getElementById('btnLoadDemo').addEventListener('click', loadSampleDemo);
     }
 
+    let activeDemoRecorder = null;
+    let demoTimeoutId = null;
+
+    function stopDemoRecorder() {
+      if (demoTimeoutId) {
+        clearTimeout(demoTimeoutId);
+        demoTimeoutId = null;
+      }
+      if (activeDemoRecorder) {
+        activeDemoRecorder.onstop = null;
+        try {
+          if (activeDemoRecorder.state !== 'inactive') activeDemoRecorder.stop();
+        } catch (e) {}
+        activeDemoRecorder = null;
+      }
+    }
+
     function loadVideoFile(file) {
+      stopDemoRecorder();
+      state.isUserVideo = true;
+      state.uploadedFile = file;
+
       const url = URL.createObjectURL(file);
       video.src = url;
       video.load();
@@ -913,13 +937,16 @@
         if (state.words.length === 0) {
           generateEvenlySpacedWords("Welcome to AI Viral Caption Studio! Add your captions now.", video.duration);
         }
-        video.play();
+        video.play().catch(() => {});
         btnPlayPause.innerHTML = '⏸';
       };
     }
 
     // Creates an animated demo video using HTML Canvas if no local video is uploaded
     function loadSampleDemo() {
+      stopDemoRecorder();
+      state.isUserVideo = false;
+
       // Create a smooth looping gradient canvas video
       const canvas = document.createElement('canvas');
       canvas.width = 720;
@@ -929,8 +956,9 @@
 
       let hue = 260;
       let frame = 0;
+      let animId = null;
       function drawDemo() {
-        hue = (hue + 0.3) % 360;
+        hue = (hue + 0.4) % 360;
         frame++;
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         grad.addColorStop(0, `hsl(${hue}, 60%, 12%)`);
@@ -945,27 +973,39 @@
         ctx.arc(360, 480 + Math.sin(frame * 0.05) * 30, 220, 0, Math.PI * 2);
         ctx.fill();
 
-        requestAnimationFrame(drawDemo);
+        animId = requestAnimationFrame(drawDemo);
       }
       drawDemo();
 
-      // MediaRecorder to create 8.5s demo blob
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-      const chunks = [];
-      recorder.ondataavailable = e => chunks.push(e.data);
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
-        video.src = URL.createObjectURL(blob);
-        video.loop = true;
-        emptyState.classList.add('hidden');
-        state.words = JSON.parse(JSON.stringify(SAMPLE_WORDS));
-        state.videoDuration = 8.5;
-        refreshWordsList();
-        video.play();
-        btnPlayPause.innerHTML = '⏸';
-      };
-      recorder.start();
-      setTimeout(() => recorder.stop(), 8500);
+      try {
+        const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        activeDemoRecorder = recorder;
+        const chunks = [];
+        recorder.ondataavailable = e => chunks.push(e.data);
+        recorder.onstop = () => {
+          if (animId) cancelAnimationFrame(animId);
+          activeDemoRecorder = null;
+          // STRICT GUARD: If user uploaded their video while demo was generating, do NOT overwrite it!
+          if (state.isUserVideo) return;
+
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          video.src = URL.createObjectURL(blob);
+          video.loop = true;
+          emptyState.classList.add('hidden');
+          state.words = JSON.parse(JSON.stringify(SAMPLE_WORDS));
+          state.videoDuration = 3.0;
+          refreshWordsList();
+          video.play().catch(() => {});
+          btnPlayPause.innerHTML = '⏸';
+        };
+        recorder.start();
+        demoTimeoutId = setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, 3000);
+      } catch (err) {
+        if (animId) cancelAnimationFrame(animId);
+        console.error("Demo recorder error:", err);
+      }
     }
 
     // ==========================================
@@ -1474,7 +1514,7 @@
     // Auto-transcribe using Groq Cloud AI, Vercel Serverless, or Local Faster-Whisper
     document.getElementById('btnAiTranscribe').addEventListener('click', async () => {
       const fileInput = document.getElementById('videoUploadInput');
-      const file = fileInput.files[0];
+      const file = state.uploadedFile || (fileInput.files && fileInput.files[0]);
       if (!file) {
         alert("Please upload a video file first using the 'Upload Video' button above!");
         return;
