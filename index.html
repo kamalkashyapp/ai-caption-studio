@@ -481,10 +481,15 @@
           <!-- Words / Phrases List -->
           <div>
             <div class="flex items-center justify-between mb-2">
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Word-by-Word Timeline (<span id="wordsCountBadge">0</span> words)</h4>
-              <button id="btnAddWord" class="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
-                + Add Word
-              </button>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Word Timeline (<span id="wordsCountBadge">0</span> words)</h4>
+              <div class="flex items-center gap-2">
+                <button id="btnConvertToHinglish" class="text-[11px] bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 rounded-lg px-2.5 py-1 font-bold flex items-center gap-1 transition" title="Devanagari Hindi ko Roman Hinglish me convert karein">
+                  <span>✨</span> To Hinglish
+                </button>
+                <button id="btnAddWord" class="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1">
+                  + Add Word
+                </button>
+              </div>
             </div>
 
             <!-- Scrollable list of words -->
@@ -593,11 +598,12 @@
         </div>
 
         <div>
-          <label class="text-xs font-bold text-slate-300 block mb-1.5">Language</label>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">Transcription Language</label>
           <select id="groqLangSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:ring-1 focus:ring-purple-500 outline-none">
-            <option value="" selected>🌐 Auto-Detect (Hindi, English, Hinglish, etc.)</option>
-            <option value="hi">🇮🇳 Hindi</option>
-            <option value="en">🇬🇧 English</option>
+            <option value="hinglish" selected>🌟 Hinglish (Hindi in English letters - Recommended)</option>
+            <option value="hi">🇮🇳 Pure Hindi (शुद्ध देवनागरी)</option>
+            <option value="en">🇬🇧 English Only</option>
+            <option value="">🌐 Auto-Detect</option>
           </select>
         </div>
       </div>
@@ -622,6 +628,7 @@
     const state = {
       videoSrc: '',
       videoDuration: 8.5,
+      aspectRatio: '9:16', // Default 9:16 vertical Short/Reel
       words: [], // { word, start, end }
       chunkSize: 3, // Words visible together
       style: {
@@ -1253,6 +1260,149 @@
     }
 
     // ==========================================
+    // HINGLISH TRANSLITERATION ENGINE
+    // ==========================================
+    const COMMON_HINDI_MAP = {
+      'यह': 'ye', 'ये': 'ye', 'वह': 'wo', 'वो': 'wo', 'इस': 'is', 'इसे': 'ise', 'इसको': 'isko',
+      'इसका': 'iska', 'इसकी': 'iski', 'इसके': 'iske', 'इसमें': 'ismein', 'इसने': 'isne',
+      'उस': 'us', 'उसे': 'use', 'उसको': 'usko', 'उसका': 'uska', 'उसकी': 'uski', 'उसके': 'uske',
+      'उसमें': 'usmein', 'उसने': 'usne', 'इन': 'in', 'इन्हें': 'inhein', 'इनका': 'inka',
+      'इनकी': 'inki', 'इनके': 'inke', 'उन': 'un', 'उन्हें': 'unhein', 'उनका': 'unka', 'उनकी': 'unki',
+      'उनके': 'unke', 'मैं': 'main', 'मुझे': 'mujhe', 'मुझको': 'mujhko', 'मेरा': 'mera', 'मेरी': 'meri',
+      'मेरे': 'mere', 'मुझसे': 'mujhse', 'मुझमें': 'mujhmein', 'हम': 'hum', 'हमें': 'humein',
+      'हमको': 'humko', 'हमारा': 'hamara', 'हमारी': 'hamari', 'हमारे': 'hamare', 'हमसे': 'humse',
+      'तू': 'tu', 'तुझे': 'tujhe', 'तुझको': 'tujhko', 'तेरा': 'tera', 'तेरी': 'teri', 'तेरे': 'tere',
+      'तुम': 'tum', 'तुम्हें': 'tumhein', 'तुमको': 'tumko', 'तुम्हारा': 'tumhara', 'तुम्हारी': 'tumhari',
+      'तुम्हारे': 'tumhare', 'आप': 'aap', 'आपको': 'aapko', 'आपका': 'aapka', 'आपकी': 'aapki',
+      'आपके': 'aapke', 'आपने': 'aapne', 'आपसे': 'aapse', 'खुद': 'khud', 'अपना': 'apna', 'अपनी': 'apni', 'अपने': 'apne',
+      'क्या': 'kya', 'क्यों': 'kyun', 'कैसे': 'kaise', 'कैसा': 'kaisa', 'कैसी': 'kaisi',
+      'कौन': 'kaun', 'किसे': 'kise', 'किसको': 'kisko', 'किसका': 'kiska', 'किसकी': 'kiski',
+      'किसके': 'kiske', 'किसने': 'kisne', 'किस': 'kis', 'कहाँ': 'kahan', 'कहां': 'kahan', 'कहा': 'kaha',
+      'कब': 'kab', 'कितना': 'kitna', 'कितनी': 'kitni', 'कितने': 'kitne',
+      'नहीं': 'nahi', 'ना': 'na', 'मत': 'mat', 'और': 'aur', 'या': 'ya', 'तो': 'toh', 'भी': 'bhi',
+      'ही': 'hi', 'लेकिन': 'lekin', 'मगर': 'magar', 'किंतु': 'kintu', 'परंतु': 'parantu',
+      'क्योंकि': 'kyunki', 'ताकि': 'taaki', 'अगर': 'agar', 'यदि': 'yadi', 'जब': 'jab', 'तब': 'tab',
+      'अब': 'ab', 'सब': 'sab', 'सबको': 'sabko', 'सबका': 'sabka', 'सबकी': 'sabki', 'सबके': 'sabke',
+      'कुछ': 'kuch', 'कोई': 'koi', 'सिर्फ': 'sirf', 'बस': 'bas', 'यहाँ': 'yahan', 'यहां': 'yahan',
+      'वहाँ': 'wahan', 'वहां': 'wahan', 'जहाँ': 'jahan', 'जहां': 'jahan',
+      'है': 'hai', 'हैं': 'hain', 'हो': 'ho', 'हूँ': 'hoon', 'हूं': 'hoon', 'था': 'tha', 'थी': 'thi', 'थे': 'the',
+      'होगा': 'hoga', 'होगी': 'hogi', 'होंगे': 'honge', 'होना': 'hona', 'होता': 'hota', 'होती': 'hoti', 'होते': 'hote',
+      'हुआ': 'hua', 'हुई': 'hui', 'हुए': 'hue', 'रहा': 'raha', 'रही': 'rahi', 'रहे': 'rahe',
+      'कर': 'kar', 'करना': 'karna', 'किया': 'kiya', 'करता': 'karta', 'करती': 'karti', 'करते': 'karte',
+      'करो': 'karo', 'करें': 'karein', 'करेगा': 'karega', 'करेंगे': 'karenge',
+      'बोल': 'bol', 'बोला': 'bola', 'बोली': 'boli', 'बोले': 'bole', 'बोलना': 'bolna', 'बोलता': 'bolta',
+      'बोलती': 'bolti', 'बोलते': 'bolte', 'बोलो': 'bolo', 'बोलिए': 'boliye', 'कह': 'kah', 'कहा': 'kaha',
+      'कहो': 'kaho', 'कहना': 'kahna', 'कहते': 'kahte',
+      'जा': 'ja', 'जाना': 'jaana', 'गया': 'gaya', 'गयी': 'gayi', 'गई': 'gayi', 'गए': 'gaye',
+      'जाता': 'jaata', 'जाती': 'jaati', 'जाते': 'jaate', 'जाओ': 'jao', 'जाइए': 'jaiye', 'जाएगा': 'jaayega',
+      'आ': 'aa', 'आना': 'aana', 'आया': 'aaya', 'आयी': 'aayi', 'आई': 'aayi', 'आए': 'aaye',
+      'आता': 'aata', 'आती': 'aati', 'आते': 'aate', 'आओ': 'aao', 'आइए': 'aaiye', 'आएगा': 'aayega',
+      'दे': 'de', 'देना': 'dena', 'दिया': 'diya', 'दी': 'di', 'दिए': 'diye', 'देता': 'deta',
+      'देती': 'deti', 'देते': 'dete', 'दो': 'do', 'दीजिए': 'dijiye', 'देगा': 'dega',
+      'ले': 'le', 'लेना': 'lena', 'लिया': 'liya', 'ली': 'li', 'लिए': 'liye', 'लेता': 'leta',
+      'लेती': 'leti', 'लेते': 'lete', 'लो': 'lo', 'लीजिए': 'lijiye', 'लेगा': 'lega',
+      'देख': 'dekh', 'देखा': 'dekha', 'देखी': 'dekhi', 'देखे': 'dekhe', 'देखना': 'dekhna',
+      'देखता': 'dekhta', 'देखते': 'dekhte', 'देखो': 'dekho', 'देखिए': 'dekhiye',
+      'सुन': 'sun', 'सुना': 'suna', 'सुनी': 'suni', 'सुने': 'sune', 'सुनना': 'sunna', 'सुनो': 'suno',
+      'समझ': 'samajh', 'समझा': 'samjha', 'समझी': 'samjhi', 'समझे': 'samjhe', 'समझना': 'samjhna', 'समझो': 'samjho',
+      'जान': 'jaan', 'जाना': 'jaana', 'जानता': 'jaanta', 'जानती': 'jaanti', 'जानते': 'jaante',
+      'पता': 'pata', 'मालूम': 'maalum', 'लग': 'lag', 'लगा': 'laga', 'लगी': 'lagi', 'लगे': 'lage',
+      'लगता': 'lagta', 'लगती': 'lagti', 'लगते': 'lagte',
+      'चाहिए': 'chahiye', 'सकता': 'sakta', 'सकती': 'sakti', 'सकते': 'sakte', 'सका': 'saka',
+      'भाई': 'bhai', 'यार': 'yaar', 'दोस्त': 'dost', 'सर': 'sir', 'मैडम': 'madam',
+      'बात': 'baat', 'बातों': 'baaton', 'काम': 'kaam', 'चीज': 'cheez', 'चीज़': 'cheez', 'चीजें': 'cheezein',
+      'सच': 'sach', 'झूठ': 'jhooth', 'सही': 'sahi', 'गलत': 'galat', 'अच्छा': 'accha', 'अच्छी': 'acchi', 'अच्छे': 'acche',
+      'बुरा': 'bura', 'बुरी': 'buri', 'बुरे': 'bure', 'बड़ा': 'bada', 'बड़ी': 'badi', 'बड़े': 'bade',
+      'छोटा': 'chhota', 'छोटी': 'chhoti', 'छोटे': 'chhote', 'ज्यादा': 'zyada', 'कम': 'kam',
+      'बहुत': 'bahut', 'थोड़ा': 'thoda', 'थोड़ी': 'thodi', 'थोड़े': 'thode',
+      'पहले': 'pehle', 'पहला': 'pehla', 'पहली': 'pehli', 'बाद': 'baad', 'फिर': 'phir',
+      'लाइफ': 'life', 'टॉक्सिक': 'toxic', 'वीडियो': 'video', 'टाइम': 'time', 'शो': 'show',
+      'फ्लॉप': 'flop', 'मूवी': 'movie', 'पहचान': 'pehchan'
+    };
+
+    const HINDI_CHAR_MAP = {
+      'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng',
+      'च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny',
+      'ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n',
+      'त':'t','थ':'th','द':'d','ध':'dh','न':'n',
+      'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m',
+      'य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h',
+      'क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f'
+    };
+    const VOWEL_MAP = {
+      'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri',
+      'ए':'e','ऐ':'ai','ओ':'o','औ':'au','अं':'an','अः':'ah'
+    };
+    const MATRA_MAP = {
+      'ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri',
+      'े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ँ':'n','ः':'h','्':''
+    };
+
+    function cleanToHinglish(word) {
+      if (!word) return word;
+      const puncStartMatch = word.match(/^[^\w\u0900-\u097F]+/);
+      const puncStart = puncStartMatch ? puncStartMatch[0] : '';
+      const puncEndMatch = word.match(/[^\w\u0900-\u097F]+$/);
+      const puncEnd = puncEndMatch ? puncEndMatch[0] : '';
+      let pure = word.replace(/^[^\w\u0900-\u097F]+|[^\w\u0900-\u097F]+$/g, '').trim();
+      if (!pure) return word;
+
+      if (/[\u0900-\u097F]/.test(pure)) {
+        if (COMMON_HINDI_MAP[pure]) {
+          return puncStart + COMMON_HINDI_MAP[pure] + puncEnd;
+        }
+        let out = [];
+        let i = 0, n = pure.length;
+        while (i < n) {
+          if (i + 1 < n && HINDI_CHAR_MAP[pure.substr(i, 2)]) {
+            const c = HINDI_CHAR_MAP[pure.substr(i, 2)];
+            i += 2;
+            if (i < n && MATRA_MAP[pure[i]] !== undefined) { out.push(c + MATRA_MAP[pure[i]]); i++; }
+            else if (i < n && pure[i] === '्') { out.push(c); i++; }
+            else { out.push(c + 'a'); }
+          } else if (HINDI_CHAR_MAP[pure[i]]) {
+            const c = HINDI_CHAR_MAP[pure[i]];
+            i++;
+            if (i < n && MATRA_MAP[pure[i]] !== undefined) { out.push(c + MATRA_MAP[pure[i]]); i++; }
+            else if (i < n && pure[i] === '्') { out.push(c); i++; }
+            else { out.push(c + 'a'); }
+          } else if (VOWEL_MAP[pure[i]]) {
+            out.push(VOWEL_MAP[pure[i]]);
+            i++;
+          } else if (MATRA_MAP[pure[i]] !== undefined) {
+            out.push(MATRA_MAP[pure[i]]);
+            i++;
+          } else {
+            out.push(pure[i]);
+            i++;
+          }
+        }
+        let res = out.join('');
+        if (res.endsWith('a') && res.length > 3 && !res.endsWith('ia') && !res.endsWith('ya') && !res.endsWith('naa')) {
+          res = res.slice(0, -1);
+        }
+        return puncStart + res + puncEnd;
+      }
+      return word;
+    }
+
+    function convertAllWordsToHinglish() {
+      if (!state.words || state.words.length === 0) {
+        alert("No captions to convert! Please upload a video and transcribe first.");
+        return;
+      }
+      let count = 0;
+      state.words.forEach(w => {
+        const orig = w.word;
+        w.word = cleanToHinglish(w.word);
+        if (w.word !== orig) count++;
+      });
+      refreshWordsList();
+      renderActiveCaptions(video.currentTime);
+      alert(`✨ Done! Converted ${count} Hindi words into clean Roman Hinglish.`);
+    }
+
+    // ==========================================
     // TRANSCRIPT & WORDS LIST
     // ==========================================
     function refreshWordsList() {
@@ -1303,6 +1453,12 @@
       refreshWordsList();
     });
 
+    // 1-Click Convert loaded captions to Roman Hinglish
+    const btnToHinglish = document.getElementById('btnConvertToHinglish');
+    if (btnToHinglish) {
+      btnToHinglish.addEventListener('click', convertAllWordsToHinglish);
+    }
+
     // Auto-transcribe using Groq Cloud AI, Vercel Serverless, or Local Faster-Whisper
     document.getElementById('btnAiTranscribe').addEventListener('click', async () => {
       const fileInput = document.getElementById('videoUploadInput');
@@ -1338,14 +1494,19 @@
           }
 
           const model = localStorage.getItem('groq_model') || 'whisper-large-v3-turbo';
-          const lang = localStorage.getItem('groq_lang') || '';
+          const lang = localStorage.getItem('groq_lang') || 'hinglish';
 
           const groqFormData = new FormData();
           groqFormData.append('file', file);
           groqFormData.append('model', model);
           groqFormData.append('response_format', 'verbose_json');
           groqFormData.append('timestamp_granularities[]', 'word');
-          if (lang) groqFormData.append('language', lang);
+          if (lang === 'hinglish') {
+            groqFormData.append('language', 'hi');
+            groqFormData.append('prompt', 'Ye video Hindi aur Hinglish me hai. Transcribe in Latin English alphabet Hinglish: tu toh life mein toxic hai, bhai kya bol rahe ho, sach mein, movie flop ho gayi, pehle, acha, nahi');
+          } else if (lang) {
+            groqFormData.append('language', lang);
+          }
 
           const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
             method: 'POST',
@@ -1382,11 +1543,18 @@
           }
         } else if (engineInfo.engine === 'vercel') {
           // Vercel serverless proxy
+          const lang = localStorage.getItem('groq_lang') || 'hinglish';
           const formData = new FormData();
           formData.append('file', file);
           formData.append('model', 'whisper-large-v3-turbo');
           formData.append('response_format', 'verbose_json');
           formData.append('timestamp_granularities[]', 'word');
+          if (lang === 'hinglish') {
+            formData.append('language', 'hi');
+            formData.append('prompt', 'Ye video Hindi aur Hinglish me hai. Transcribe in Latin English alphabet Hinglish: tu toh life mein toxic hai, bhai kya bol rahe ho, sach mein, movie flop ho gayi, pehle, acha, nahi');
+          } else if (lang) {
+            formData.append('language', lang);
+          }
 
           const res = await fetch('/api/transcribe', {
             method: 'POST',
@@ -1417,10 +1585,17 @@
         }
 
         if (wordsList.length > 0) {
+          const lang = localStorage.getItem('groq_lang') || 'hinglish';
+          if (lang === 'hinglish') {
+            wordsList = wordsList.map(w => ({
+              ...w,
+              word: cleanToHinglish(w.word)
+            }));
+          }
           state.words = wordsList;
           refreshWordsList();
           renderActiveCaptions(video.currentTime);
-          alert(`🎉 Success! Transcribed ${wordsList.length} words with millisecond timing!`);
+          alert(`🎉 Success! Transcribed ${wordsList.length} words in Hinglish!`);
         } else {
           alert("Transcription returned no speech or words. Please check your audio quality.");
         }
@@ -1558,12 +1733,26 @@
         }
       });
 
-      // Create high-res offscreen rendering canvas matching video dimensions
-      const vWidth = video.videoWidth || 720;
-      const vHeight = video.videoHeight || 1280;
+      // Output dimensions strictly following selected aspect ratio (1080x1920 for 9:16 Shorts/Reels)
+      const ratio = state.aspectRatio || '9:16';
+      let outW = 1080, outH = 1920;
+      if (ratio === '9:16') {
+        outW = 1080;
+        outH = 1920;
+      } else if (ratio === '1:1') {
+        outW = 1080;
+        outH = 1080;
+      } else if (ratio === '16:9') {
+        outW = 1920;
+        outH = 1080;
+      } else {
+        outW = video.videoWidth || 1080;
+        outH = video.videoHeight || 1920;
+      }
+
       const canvas = document.createElement('canvas');
-      canvas.width = vWidth;
-      canvas.height = vHeight;
+      canvas.width = outW;
+      canvas.height = outH;
       const ctx = canvas.getContext('2d');
 
       const stream = canvas.captureStream(30);
@@ -1671,11 +1860,28 @@
           return;
         }
 
-        // Draw current video frame to canvas
-        ctx.drawImage(video, 0, 0, vWidth, vHeight);
+        // Center-crop video to fill target canvas with object-cover
+        const targetRatio = outW / outH;
+        const srcW = video.videoWidth || outW;
+        const srcH = video.videoHeight || outH;
+        const srcRatio = srcW / srcH;
 
-        // Draw Subtitles onto Canvas
-        drawCanvasSubtitles(ctx, vWidth, vHeight, video.currentTime);
+        let sx = 0, sy = 0, sWidth = srcW, sHeight = srcH;
+        if (srcRatio > targetRatio) {
+          // Video is wider than canvas (e.g. landscape on 9:16 vertical): crop left & right
+          sWidth = srcH * targetRatio;
+          sx = (srcW - sWidth) / 2;
+        } else {
+          // Video is taller than canvas: crop top & bottom
+          sHeight = srcW / targetRatio;
+          sy = (srcH - sHeight) / 2;
+        }
+
+        // Draw current video frame cropped to full canvas
+        ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, outW, outH);
+
+        // Draw Subtitles onto Canvas (scaled to outW and outH)
+        drawCanvasSubtitles(ctx, outW, outH, video.currentTime);
 
         // Update progress bar strictly clamped to 100%
         const pct = Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100));
@@ -1908,6 +2114,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
           btn.classList.remove('text-slate-400');
 
           const r = btn.dataset.ratio;
+          state.aspectRatio = r; // Update aspect ratio for rendering and preview
           if (r === '9:16') {
             container.style.width = '360px';
             container.style.height = '640px';
