@@ -150,8 +150,8 @@
         </div>
 
         <!-- DYNAMIC ANIMATED CAPTION OVERLAY -->
-        <div id="captionOverlay" class="caption-overlay absolute inset-x-0 flex items-center justify-center px-6 transition-all duration-75 z-20" style="bottom: 22%;">
-          <div id="captionContent" class="text-center font-extrabold tracking-tight leading-snug">
+        <div id="captionOverlay" class="caption-overlay absolute inset-x-0 flex items-center justify-center px-4 transition-all duration-75 z-20 pointer-events-none select-none" style="bottom: 22%;">
+          <div id="captionContent" class="text-center font-extrabold tracking-tight leading-snug max-w-[85%] mx-auto flex flex-wrap justify-center items-center gap-y-1">
             <!-- Words dynamically injected via JS -->
           </div>
         </div>
@@ -363,11 +363,11 @@
                 <button class="chunk-btn py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-300 hover:border-purple-500 transition" data-chunk="1">
                   1 Word (High Energy)
                 </button>
-                <button class="chunk-btn active py-1.5 rounded-lg border border-purple-500 bg-purple-600 text-xs font-semibold text-white transition" data-chunk="3">
-                  2-3 Words (Standard)
+                <button class="chunk-btn active py-1.5 rounded-lg border border-purple-500 bg-purple-600 text-xs font-semibold text-white transition" data-chunk="2">
+                  2 Words (Punchy Hormozi)
                 </button>
-                <button class="chunk-btn py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-300 hover:border-purple-500 transition" data-chunk="5">
-                  4-5 Words (Subtitle)
+                <button class="chunk-btn py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-300 hover:border-purple-500 transition" data-chunk="3">
+                  3-4 Words (Standard)
                 </button>
               </div>
             </div>
@@ -630,7 +630,7 @@
       videoDuration: 8.5,
       aspectRatio: '9:16', // Default 9:16 vertical Short/Reel
       words: [], // { word, start, end }
-      chunkSize: 3, // Words visible together
+      chunkSize: 2, // Words visible together (punchy viral standard)
       style: {
         fontFamily: 'Montserrat',
         fontSize: 42,
@@ -1078,7 +1078,7 @@
           box: 'none',
           autoEmoji: true,
           popBounce: true,
-          chunkSize: 3
+          chunkSize: 2
         },
         beast: {
           fontFamily: 'Bangers',
@@ -1256,6 +1256,18 @@
       document.getElementById('boxSelect').value = state.style.box;
       document.getElementById('autoEmojiToggle').checked = state.style.autoEmoji;
       document.getElementById('popBounceToggle').checked = state.style.popBounce;
+
+      // Sync Chunk Buttons
+      document.querySelectorAll('.chunk-btn').forEach(b => {
+        if (parseInt(b.dataset.chunk) === state.chunkSize) {
+          b.classList.add('active', 'border-purple-500', 'bg-purple-600', 'text-white');
+          b.classList.remove('border-slate-700', 'bg-slate-800', 'text-slate-300');
+        } else {
+          b.classList.remove('active', 'border-purple-500', 'bg-purple-600', 'text-white');
+          b.classList.add('border-slate-700', 'bg-slate-800', 'text-slate-300');
+        }
+      });
+
       applyCaptionStyles();
     }
 
@@ -1914,25 +1926,29 @@
 
       if (!activeChunk) return;
 
-      for (const w of activeChunk) {
-        if (currentTime >= w.start && currentTime <= w.end) {
+      for (let i = 0; i < activeChunk.length; i++) {
+        const w = activeChunk[i];
+        const nextStart = (i < activeChunk.length - 1) ? activeChunk[i + 1].start : (w.end + 0.2);
+        if (currentTime >= w.start && currentTime < nextStart) {
           activeWord = w;
           break;
         }
       }
 
-      // Canvas font settings scaled to canvas height
+      // Safe width constraint: Max 80% of canvas width (10% safe margin on left & right)
+      // This mathematically guarantees that captions will NEVER be cut off by screen edges or phone borders
+      const maxSafeWidth = width * 0.80;
       const scaleFactor = height / 640;
-      const fontSize = state.style.fontSize * scaleFactor;
-      ctx.font = `900 ${fontSize}px "${state.style.fontFamily}", sans-serif`;
+      let effectiveFontSize = Math.round(state.style.fontSize * scaleFactor);
+
+      // Measure words and format text
+      const fontFamily = `"${state.style.fontFamily}", "Montserrat", "Arial Black", sans-serif`;
+      ctx.font = `900 ${effectiveFontSize}px ${fontFamily}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const yPos = height - (height * (state.style.posY / 100));
-
-      // Calculate total width of chunk to center it
-      let totalWidth = 0;
-      const wordMetrics = activeChunk.map(w => {
+      let maxWordW = 0;
+      const preparedWords = activeChunk.map(w => {
         let t = w.word;
         if (state.style.textCase === 'uppercase') t = t.toUpperCase();
         else if (state.style.textCase === 'capitalize') t = t.charAt(0).toUpperCase() + t.slice(1);
@@ -1941,50 +1957,118 @@
           if (EMOJI_MAP[lower]) t += ' ' + EMOJI_MAP[lower];
         }
         const m = ctx.measureText(t);
-        const wWidth = m.width + (16 * scaleFactor);
-        totalWidth += wWidth;
-        return { text: t, width: wWidth, isCurrent: (w === activeWord) };
+        if (m.width > maxWordW) maxWordW = m.width;
+        return { text: t, isCurrent: (w === activeWord), rawWidth: m.width };
       });
 
-      let startX = (width - totalWidth) / 2;
+      // If any single word exceeds maxSafeWidth, scale font size down proportionally
+      if (maxWordW > maxSafeWidth) {
+        const shrinkFactor = (maxSafeWidth / maxWordW) * 0.95;
+        effectiveFontSize = Math.floor(effectiveFontSize * shrinkFactor);
+        ctx.font = `900 ${effectiveFontSize}px ${fontFamily}`;
+        preparedWords.forEach(pw => {
+          pw.rawWidth = ctx.measureText(pw.text).width;
+        });
+      }
 
-      wordMetrics.forEach(item => {
-        const centerX = startX + (item.width / 2);
+      // Multi-line wrapping: Greedily pack words into lines that fit inside maxSafeWidth
+      const wordGap = Math.round(14 * scaleFactor * (effectiveFontSize / (state.style.fontSize * scaleFactor)));
+      const lines = [];
+      let currentLineWords = [];
+      let currentLineWidth = 0;
 
-        // Draw background box if enabled
-        if (item.isCurrent && state.style.box !== 'none') {
-          ctx.save();
-          if (state.style.box === 'red') ctx.fillStyle = '#dc2626';
-          else if (state.style.box === 'yellow') ctx.fillStyle = '#eab308';
-          else if (state.style.box === 'dark') ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          const pad = 8 * scaleFactor;
-          ctx.beginPath();
-          ctx.roundRect(startX + pad, yPos - (fontSize * 0.65), item.width - (pad * 2), fontSize * 1.3, 10 * scaleFactor);
-          ctx.fill();
-          ctx.restore();
+      preparedWords.forEach(pw => {
+        const addedWidth = (currentLineWords.length > 0) ? (wordGap + pw.rawWidth) : pw.rawWidth;
+        if (currentLineWords.length > 0 && (currentLineWidth + addedWidth) > maxSafeWidth) {
+          lines.push({ words: currentLineWords, width: currentLineWidth });
+          currentLineWords = [pw];
+          currentLineWidth = pw.rawWidth;
+        } else {
+          currentLineWords.push(pw);
+          currentLineWidth += addedWidth;
         }
+      });
+      if (currentLineWords.length > 0) {
+        lines.push({ words: currentLineWords, width: currentLineWidth });
+      }
 
-        // Draw Stroke / Outline
-        if (state.style.stroke !== 'none') {
+      // Double check if any line width still exceeds maxSafeWidth, scale font if needed
+      let maxLineWidth = 0;
+      lines.forEach(l => { if (l.width > maxLineWidth) maxLineWidth = l.width; });
+      if (maxLineWidth > maxSafeWidth) {
+        const scaleDown = (maxSafeWidth / maxLineWidth) * 0.96;
+        effectiveFontSize = Math.floor(effectiveFontSize * scaleDown);
+        ctx.font = `900 ${effectiveFontSize}px ${fontFamily}`;
+        const updatedGap = Math.round(14 * scaleFactor * (effectiveFontSize / (state.style.fontSize * scaleFactor)));
+        lines.forEach(l => {
+          let lw = 0;
+          l.words.forEach((pw, idx) => {
+            pw.rawWidth = ctx.measureText(pw.text).width;
+            lw += pw.rawWidth + (idx > 0 ? updatedGap : 0);
+          });
+          l.width = lw;
+        });
+      }
+
+      const activeGap = Math.round(14 * scaleFactor * (effectiveFontSize / (state.style.fontSize * scaleFactor)));
+      const yCenter = height - (height * (state.style.posY / 100));
+      const lineHeight = Math.round(effectiveFontSize * 1.32);
+      const totalHeight = (lines.length - 1) * lineHeight;
+      const startY = yCenter - (totalHeight / 2);
+
+      // Render each line
+      lines.forEach((line, lineIdx) => {
+        const lineY = startY + (lineIdx * lineHeight);
+        let startX = Math.round((width - line.width) / 2);
+
+        line.words.forEach(item => {
+          const centerX = startX + (item.rawWidth / 2);
+
+          // Draw background box if enabled
+          if (item.isCurrent && state.style.box !== 'none') {
+            ctx.save();
+            if (state.style.box === 'red') ctx.fillStyle = '#dc2626';
+            else if (state.style.box === 'yellow') ctx.fillStyle = '#eab308';
+            else if (state.style.box === 'dark') ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            const pad = Math.round(7 * scaleFactor);
+            const boxX = startX - pad;
+            const boxY = lineY - (effectiveFontSize * 0.62);
+            const boxW = item.rawWidth + (pad * 2);
+            const boxH = effectiveFontSize * 1.25;
+            const radius = Math.round(8 * scaleFactor);
+
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+            } else {
+              ctx.rect(boxX, boxY, boxW, boxH);
+            }
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Draw Stroke / Outline
+          if (state.style.stroke !== 'none') {
+            ctx.save();
+            ctx.strokeStyle = '#000000';
+            let lw = 5 * scaleFactor;
+            if (state.style.stroke === 'thin') lw = 2.5 * scaleFactor;
+            else if (state.style.stroke === 'heavy') lw = 8 * scaleFactor;
+            ctx.lineWidth = lw;
+            ctx.lineJoin = 'round';
+            ctx.strokeText(item.text, centerX, lineY);
+            ctx.restore();
+          }
+
+          // Draw Fill Text
           ctx.save();
-          ctx.strokeStyle = '#000000';
-          let lw = 4 * scaleFactor;
-          if (state.style.stroke === 'thin') lw = 2 * scaleFactor;
-          else if (state.style.stroke === 'heavy') lw = 7 * scaleFactor;
-          ctx.lineWidth = lw;
-          ctx.lineJoin = 'round';
-          ctx.strokeText(item.text, centerX, yPos);
+          ctx.fillStyle = item.isCurrent ? state.style.activeColor : state.style.inactiveColor;
+          if (item.isCurrent && state.style.box === 'yellow') ctx.fillStyle = '#000000';
+          ctx.fillText(item.text, centerX, lineY);
           ctx.restore();
-        }
 
-        // Draw Fill Text
-        ctx.save();
-        ctx.fillStyle = item.isCurrent ? state.style.activeColor : state.style.inactiveColor;
-        if (item.isCurrent && state.style.box === 'yellow') ctx.fillStyle = '#000000';
-        ctx.fillText(item.text, centerX, yPos);
-        ctx.restore();
-
-        startX += item.width;
+          startX += item.rawWidth + activeGap;
+        });
       });
     }
 
